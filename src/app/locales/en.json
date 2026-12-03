@@ -1,0 +1,6 @@
+{
+  "app": {
+    "subtitle": "Build your own WLED firmware online: choose version, board, options and usermods, compile and flash it from the browser.",
+    "wip": "The new page is under construction. Until then the current compiler keeps running unchanged."
+  }
+}

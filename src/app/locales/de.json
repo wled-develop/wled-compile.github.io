@@ -1,0 +1,6 @@
+{
+  "app": {
+    "subtitle": "Eigene WLED-Firmware online bauen: Version, Board, Optionen und Usermods wählen, kompilieren und direkt im Browser flashen.",
+    "wip": "Die neue Seite entsteht gerade. Bis dahin läuft der bisherige Compiler unverändert."
+  }
+}
