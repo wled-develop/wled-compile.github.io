@@ -110,7 +110,10 @@ export interface RefRule {
 export interface Source {
   id: string;
   label: Text;
+  /** owner as the legacy page wrote it in branch archive URLs (the gate checks these prefixes case-sensitively) */
   owner: string;
+  /** canonical spelling of the GitHub API (release zipball URLs), if it differs from owner */
+  apiOwner?: string;
   repo: string;
   /** source_id of the legacy configuration files */
   legacyIds: string[];

@@ -88,6 +88,7 @@ export const sourcesSchema = z
           id: z.string(),
           label: text,
           owner: z.string(),
+          apiOwner: z.string().optional(),
           repo: z.string(),
           legacyIds: z.array(z.string()),
           recommended: z.object({ esp32: z.string(), esp8266: z.string() }).strict(),

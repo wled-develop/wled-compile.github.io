@@ -23,6 +23,7 @@
       "id": "moonmodules",
       "label": { "de": "MoonModules", "en": "MoonModules" },
       "owner": "moonmodules",
+      "apiOwner": "MoonModules",
       "repo": "WLED-MM",
       "legacyIds": ["2"],
       "recommended": { "esp32": "esp32_4MB_S", "esp8266": "nodemcuv2" },
