@@ -31,7 +31,10 @@ export interface GenerateResult {
 }
 
 export interface GenerateContext {
-  /** custom_usermods of the base environment, resolved by the platformio.ini parser (CMP-34); undefined = unknown */
+  /**
+   * custom_usermods of the base environment as written (bare names, "*" or external lines), from the
+   * platformio.ini parser (src/core/envView.ts, CMP-34); undefined = unknown
+   */
   baseUsermods?: string[] | undefined;
 }
 
@@ -124,7 +127,9 @@ export function envParts(cfg: Config, ds: Dataset, ctx: GenerateContext = {}): O
       // base entries may use the short form (BH1750 → BH1750_v2): compare the folders they resolve to
       const folders = ds.usermods.map((u) => u.folder ?? u.id);
       const gone = new Set(removeLibs.map((n) => resolveUsermodFolder(n, folders) ?? n));
-      const list = ctx.baseUsermods.filter((u) => !gone.has(resolveUsermodFolder(u, folders) ?? u));
+      // "*" (all usermods) cannot leave single ones out: keep it and tell the page
+      if (ctx.baseUsermods.includes('*') && gone.size) notes.push('base-all-usermods');
+      const list = ctx.baseUsermods.filter((u) => u === '*' || !gone.has(resolveUsermodFolder(u, folders) ?? u));
       push(list, added);
       parts.customUsermods = list;
     } else {
@@ -143,7 +148,13 @@ export function renderEnv(env: string, p: EnvParts): string {
   if (p.buildFlags.length) out.push(`build_flags = \${env:${env}.build_flags} ${p.buildFlags.join(' ')}`);
   if (p.unflags.length) out.push(`build_unflags = ${p.unflags.join(' ')}`);
   if (p.libDeps.length) out.push(`lib_deps = \n  \${env:${env}.lib_deps}\n  ${p.libDeps.join('\n  ')}`);
-  if (p.customUsermods) out.push(`custom_usermods = ${p.customUsermods.join(' ')}`.trimEnd());
+  if (p.customUsermods) {
+    // WLED reads custom_usermods per line: external entries ("name = url", URLs) need their own line
+    const external = p.customUsermods.some((u) => /\s|=|:\/\/|@|\//.test(u));
+    out.push(
+      external ? `custom_usermods =\n  ${p.customUsermods.join('\n  ')}` : `custom_usermods = ${p.customUsermods.join(' ')}`.trimEnd(),
+    );
+  }
   return out.join('\n');
 }
 

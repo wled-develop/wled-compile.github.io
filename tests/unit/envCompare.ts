@@ -1,3 +1,5 @@
+import { flagTokens } from '../../src/core/flags';
+
 /**
  * Semantic view of a generated env text for the parity test: what PlatformIO gets, independent of
  * order and spacing (deviation D1/D6 in docs/compile-abweichungen.md).
@@ -11,33 +13,8 @@ export interface EnvView {
   customUsermods: string[] | null;
 }
 
-/** split build flags like a shell: quotes keep spaces, "-D X" and "-DX" become "-D X" */
-export function tokens(s: string): string[] {
-  const out: string[] = [];
-  let cur = '';
-  let q: string | null = null;
-  for (const ch of s) {
-    if (q) {
-      cur += ch;
-      if (ch === q) q = null;
-    } else if (ch === "'" || ch === '"') {
-      cur += ch;
-      q = ch;
-    } else if (/\s/.test(ch)) {
-      if (cur) out.push(cur);
-      cur = '';
-    } else cur += ch;
-  }
-  if (cur) out.push(cur);
-  const joined: string[] = [];
-  for (let i = 0; i < out.length; i++) {
-    const t = out[i]!;
-    if (t === '-D' && i + 1 < out.length) joined.push(`-D ${out[++i]}`);
-    else if (/^-D\S/.test(t)) joined.push(`-D ${t.slice(2)}`);
-    else joined.push(t);
-  }
-  return joined;
-}
+/** split build flags like a shell (shared with the app, src/core/flags.ts) */
+export const tokens = flagTokens;
 
 export function parseEnv(text: string): EnvView {
   const v: EnvView = { extends: '', lines: {}, buildFlags: [], unflags: [], libDeps: [], customUsermods: null };
