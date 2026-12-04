@@ -56,10 +56,10 @@ export interface State {
 const TICKET_PARAMS = ['login', 'startdate', 'enddate', 'pwd'] as const;
 
 /**
- * Which backend builds (CMP-29): the legacy endpoints until the owner has uploaded v2; "?backend=v2" in the
- * address switches for testing, DEFAULT_BACKEND switches for everyone.
+ * Which backend builds (CMP-29): v2 since it is uploaded and tested (K7, 2026-12-04); "?backend=legacy" still
+ * reaches the legacy endpoints while they run in parallel.
  */
-export const DEFAULT_BACKEND: 'legacy' | 'v2' = 'legacy';
+export const DEFAULT_BACKEND: 'legacy' | 'v2' = 'v2';
 export function backendFromUrl(search: string): 'legacy' | 'v2' {
   const b = new URLSearchParams(search).get('backend');
   return b === 'v2' || b === 'legacy' ? b : DEFAULT_BACKEND;

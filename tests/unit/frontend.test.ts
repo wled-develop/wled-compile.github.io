@@ -291,3 +291,39 @@ describe('ticket link (CMP-18)', () => {
     expect(ticketFromUrl('?lang=en')).toBeNull();
   });
 });
+
+describe('privacy section of the compiler (approved 2026-12-04, docs/compile-datenschutz-entwurf.md)', () => {
+  it('is part of the privacy policy in both languages, after the counter and before the storage sentence', async () => {
+    const { privacyHtml } = await import('../../src/shared');
+    const { site } = await import('../../src/app/site');
+    for (const [lang, marks] of [
+      [
+        'de',
+        [
+          'Online-Compiler (nur diese Seite)',
+          'nach 30 Tagen automatisch aus dem Repository entfernt',
+          'nach 1 Tag gelöscht',
+          'Zuletzt gebaut:',
+          'raw.githubusercontent.com',
+        ],
+      ],
+      [
+        'en',
+        [
+          'Online compiler (this site only)',
+          'removed from the repository automatically after 30 days',
+          'deleted after 1 day',
+          'Recently built:',
+          'raw.githubusercontent.com',
+        ],
+      ],
+    ] as const) {
+      const html = privacyHtml(site, lang);
+      for (const m of marks) expect(html, `${lang}: ${m}`).toContain(m);
+      const counter = html.indexOf(lang === 'de' ? 'Besucherzähler' : 'Visitor counter');
+      const own = html.indexOf(marks[0]);
+      expect(counter).toBeGreaterThan(-1);
+      expect(own).toBeGreaterThan(counter);
+    }
+  });
+});

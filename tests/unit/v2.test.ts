@@ -62,9 +62,9 @@ describe('backend v2: contract with wled-compile-backend (K6)', () => {
     expect(phaseOf('in_progress', [s('Compile', 'completed'), s('Package', 'queued')])).toBe('store');
   });
 
-  it('backend switch: legacy by default, ?backend=v2 for testing', () => {
-    expect(backendFromUrl('')).toBe('legacy');
-    expect(backendFromUrl('?backend=v2&lang=de')).toBe('v2');
+  it('backend switch: v2 by default, ?backend=legacy reaches the legacy endpoints', () => {
+    expect(backendFromUrl('')).toBe('v2');
+    expect(backendFromUrl('?backend=legacy&lang=de')).toBe('legacy');
   });
 });
 
