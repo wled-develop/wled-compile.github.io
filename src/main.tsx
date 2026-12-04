@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './shared/styles/shared.scss';
+import './app/app.scss';
 import { countVisit, initI18n } from './shared';
 import { App } from './app/App';
 import { site } from './app/site';
