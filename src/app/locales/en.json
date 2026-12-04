@@ -170,7 +170,12 @@
       "step": {
         "accepted": "Accepted",
         "running": "Running",
-        "done": "Done"
+        "done": "Done",
+        "queue": "Queue",
+        "prepare": "Prepare",
+        "source": "Fetch source",
+        "compile": "Compile",
+        "store": "Store"
       },
       "runningSince": "Running for",
       "duration": "usually takes 5–10 minutes.",
@@ -190,7 +195,8 @@
       "recheck": "Check again",
       "staleTitle": "Settings changed since this build ({{time}}).",
       "staleText": "The finished firmware does not contain the new changes.",
-      "rebuild": "Build again with the new settings"
+      "rebuild": "Build again with the new settings",
+      "packageBad": "The result package is incomplete or broken; please look at the log. wled.bin can still be downloaded."
     },
     "recent": {
       "title": "Recently built",

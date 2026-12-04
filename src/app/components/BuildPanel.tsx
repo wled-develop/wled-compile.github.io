@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Lang } from '../../core/types';
+import { PHASES, v2FileUrl } from '../../core/buildRequestV2';
 import { resultUrl, type BuildRecord } from '../build';
 import { sourceById } from '../data';
 import { isStale, useCurrentKey, useDerived } from '../derived';
@@ -109,10 +110,19 @@ function BuildState({ b, stale, onRebuild }: { b: BuildRecord; stale: boolean; o
   const { t, i18n } = useTranslation();
   const lang = i18n.language as Lang;
   const at = time(b.startedAt, lang);
-  const step = b.state === 'running' ? 1 : 2;
+  // v2: the phases of the workflow (CMP-03); legacy: only accepted → running → done
+  const list: readonly string[] = b.backend === 'v2' ? PHASES : STEPS;
+  const step =
+    b.backend === 'v2'
+      ? b.state === 'done'
+        ? list.length - 1
+        : Math.min(PHASES.indexOf(b.phase ?? 'queue'), list.length - 2)
+      : b.state === 'running'
+        ? 1
+        : 2;
   const steps = (
     <div className="steps" aria-hidden="true">
-      {STEPS.map((s, i) => (
+      {list.map((s, i) => (
         <span
           key={s}
           className={
@@ -163,7 +173,8 @@ function BuildState({ b, stale, onRebuild }: { b: BuildRecord; stale: boolean; o
           <div className="warnbox ok mb-2">✅ {stale ? t('app.build.doneAt', { time: at }) : t('app.build.done')}</div>
           <div className={`d-grid gap-1${stale ? ' opacity-75' : ''}`}>
             <FlashButton
-              manifest={resultUrl(b, 'manifest_file.json')}
+              manifest={b.backend === 'v2' ? undefined : resultUrl(b, 'manifest_file.json')}
+              record={b}
               label={stale ? t('app.build.flashOld', { time: at }) : t('app.build.flash')}
               stale={stale}
             />
@@ -201,9 +212,21 @@ function BuildState({ b, stale, onRebuild }: { b: BuildRecord; stale: boolean; o
 }
 
 /** <esp-web-install-button>, loaded on demand (as in Install) */
-function FlashButton({ manifest, label, stale }: { manifest: string; label: string; stale: boolean }) {
+function FlashButton({
+  manifest: given,
+  record,
+  label,
+  stale,
+}: {
+  manifest: string | undefined;
+  record: BuildRecord;
+  label: string;
+  stale: boolean;
+}) {
   const { t } = useTranslation();
   const [ready, setReady] = useState(false);
+  const [built, setBuilt] = useState<string | null>(null);
+  const [bad, setBad] = useState(false);
   const support = typeof navigator === 'undefined' ? 'none' : usbSupport();
   useEffect(() => {
     if (support === 'none') return;
@@ -213,6 +236,25 @@ function FlashButton({ manifest, label, stale }: { manifest: string; label: stri
       alive = false;
     };
   }, [support]);
+  // v2: manifest from build-info.json, made in the browser as in the installer (CMP-07, INS-78)
+  useEffect(() => {
+    if (given !== undefined || support === 'none') return;
+    let alive = true;
+    let url: string | null = null;
+    void manifestUrl(record).then(
+      (u) => {
+        url = u;
+        if (alive) setBuilt(u);
+      },
+      () => alive && setBad(true),
+    );
+    return () => {
+      alive = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [given, record, support]);
+  const manifest = given ?? built;
+  if (bad) return <div className="warnbox danger small">{t('app.build.packageBad')}</div>;
   const cls = `btn ${stale ? 'btn-outline-success' : 'btn-success'} w-100`;
   if (support === 'none')
     return (
@@ -223,7 +265,7 @@ function FlashButton({ manifest, label, stale }: { manifest: string; label: stri
         <div className="small text-body-secondary">{t('app.browser.none')}</div>
       </>
     );
-  if (!ready)
+  if (!ready || !manifest)
     return (
       <button type="button" className={cls} disabled aria-busy="true">
         ⚡ {label}
@@ -241,4 +283,29 @@ function FlashButton({ manifest, label, stale }: { manifest: string; label: stri
       {support === 'firefox' && <div className="small text-warning-emphasis">{t('app.browser.firefox')}</div>}
     </>
   );
+}
+
+/** blob: URL of an ESP Web Tools manifest for a v2 result; parts point to the result files */
+async function manifestUrl(r: BuildRecord): Promise<string> {
+  const res = await fetch(resultUrl(r, 'build-info.json'), { cache: 'no-store' });
+  if (!res.ok) throw new Error('build-info.json');
+  const { validateBuildInfo } = await import('../../core/firmware/buildInfo');
+  const v = validateBuildInfo(await res.json());
+  if (!v.ok) throw new Error(v.errors.join('; '));
+  const info = v.value;
+  const m = {
+    name: `WLED (${info.chip}${info.product_name ? `, ${info.product_name}` : ''})`,
+    version: info.version,
+    new_install_prompt_erase: false,
+    new_install_improv_wait_time: 10,
+    builds: [
+      {
+        chipFamily: info.chip,
+        parts: [...info.parts]
+          .sort((a, b) => a.offset - b.offset)
+          .map((p) => ({ path: v2FileUrl(p.file, r.date, r.ident, r.private), offset: p.offset })),
+      },
+    ],
+  };
+  return URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/json' }));
 }
