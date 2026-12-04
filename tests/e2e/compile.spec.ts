@@ -146,7 +146,7 @@ test('expired ticket: message and public mode', async ({ page }) => {
 test('GitHub rate limit: notice, known branches still work (CMP-30)', async ({ page }) => {
   await mockNetwork(page, { rateLimit: true });
   await page.goto('/?lang=de');
-  await expect(page.getByText(/GitHub begrenzt die Abfragen/)).toBeVisible();
+  await expect(page.getByText(/Build-Server begrenzt die Abfragen/)).toBeVisible();
   await expect(page.locator('#ver')).toHaveValue('branch:main');
   await expect(page.locator('#env')).toBeEnabled();
 });
