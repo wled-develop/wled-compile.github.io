@@ -69,8 +69,8 @@ test('search finds by define name and opens the area (CMP-10)', async ({ page })
   await expect(page.locator('#row-opt-WLED_DISABLE_ALEXA')).toBeVisible();
 });
 
-test('warnings do not block: flash pin, dialog before building, build accepted (CMP-27, CMP-29)', async ({ page }) => {
-  const log = await open(page);
+test('warnings do not block: flash pin, dialog before building, build accepted (legacy endpoints, CMP-27, CMP-29)', async ({ page }) => {
+  const log = await open(page, {}, '?lang=de&backend=legacy');
   await page.locator('#row-opt-DATA_PINS-in').fill('6');
   await expect(page.locator('#row-opt-DATA_PINS')).toContainText('mit dem Flash verbunden');
   await expect(page.getByTestId('warnings')).toBeVisible();
@@ -90,7 +90,7 @@ test('warnings do not block: flash pin, dialog before building, build accepted (
 test('result: done after polling, flash and download; changes mark the build as outdated (CMP-30, CMP-35)', async ({ page }) => {
   await page.clock.install();
   const r: { result?: 'done' } = {};
-  await open(page, { result: () => r.result });
+  await open(page, { result: () => r.result }, '?lang=de&backend=legacy');
   await page.getByRole('button', { name: 'Firmware bauen' }).click();
   await expect(page.getByTestId('build-state')).toHaveAttribute('data-state', 'running');
   r.result = 'done';
@@ -110,7 +110,7 @@ test('result: done after polling, flash and download; changes mark the build as 
 test('failed build shows the main error line; recently built survives a reload (CMP-22)', async ({ page }) => {
   await page.clock.install();
   const r: { result?: 'failed' } = {};
-  await open(page, { result: () => r.result });
+  await open(page, { result: () => r.result }, '?lang=de&backend=legacy');
   await page.getByRole('button', { name: 'Firmware bauen' }).click();
   await expect(page.getByTestId('recent').locator('li')).toHaveCount(1);
   await page.reload();
@@ -129,7 +129,7 @@ test('nothing is stored before a build is started (CMP-22)', async ({ page }) =>
 });
 
 test('private mode: ticket checked, green band, build over cs-api with the ticket (CMP-18, CMP-32)', async ({ page }) => {
-  const log = await open(page, { ticket: 'OK' }, '?lang=de&login=kunde&startdate=2026-01-01&enddate=2027-03-31&pwd=abc');
+  const log = await open(page, { ticket: 'OK' }, '?lang=de&backend=legacy&login=kunde&startdate=2026-01-01&enddate=2027-03-31&pwd=abc');
   await expect(page.getByTestId('mode-private')).toContainText('gültig bis 31.03.2027');
   await expect(page.getByTestId('mode-public')).toHaveCount(0);
   await page.getByRole('button', { name: 'Firmware bauen (privat)' }).click();
@@ -162,7 +162,7 @@ test('loading a file of the legacy compiler lists what was not taken over (CMP-0
 for (const lang of ['de', 'en'] as const)
   test(`with warnings and a finished build: no serious accessibility violations (${lang})`, async ({ page }) => {
     await page.clock.install();
-    await open(page, { result: () => 'done' }, `?lang=${lang}`);
+    await open(page, { v2: () => 'done' }, `?lang=${lang}`);
     await page.locator('#preset').selectOption('abc-v57-16.0.1');
     await page.locator('#row-opt-DATA_PINS-in').fill('6');
     await page.locator('#build-panel .btn-primary').click();
@@ -174,12 +174,12 @@ for (const lang of ['de', 'en'] as const)
     expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   });
 
-test('backend v2 (?backend=v2): JSON order, progress in steps, result with package (K6, CMP-03, CMP-07)', async ({ page }) => {
+test('backend v2 (default): JSON order, progress in steps, result with package (K6, CMP-03, CMP-07)', async ({ page }) => {
   await page.clock.install();
   const r: { stage: 'queued' | 'compile' | 'done' } = { stage: 'queued' };
   const manifests: string[] = [];
   page.on('request', (req) => req.url().endsWith('/build-info.json') && manifests.push(req.url()));
-  const log = await open(page, { v2: () => r.stage }, '?lang=de&backend=v2');
+  const log = await open(page, { v2: () => r.stage }, '?lang=de');
   await page.getByRole('button', { name: 'Firmware bauen' }).click();
   await expect(page.getByTestId('build-state')).toHaveAttribute('data-state', 'running');
   expect(log.gate).toHaveLength(0);
