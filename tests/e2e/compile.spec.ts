@@ -173,3 +173,34 @@ for (const lang of ['de', 'en'] as const)
     const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
     expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   });
+
+test('backend v2 (?backend=v2): JSON order, progress in steps, result with package (K6, CMP-03, CMP-07)', async ({ page }) => {
+  await page.clock.install();
+  const r: { stage: 'queued' | 'compile' | 'done' } = { stage: 'queued' };
+  const manifests: string[] = [];
+  page.on('request', (req) => req.url().endsWith('/build-info.json') && manifests.push(req.url()));
+  const log = await open(page, { v2: () => r.stage }, '?lang=de&backend=v2');
+  await page.getByRole('button', { name: 'Firmware bauen' }).click();
+  await expect(page.getByTestId('build-state')).toHaveAttribute('data-state', 'running');
+  expect(log.gate).toHaveLength(0);
+  expect(JSON.parse(log.v2[0]!.body)).toMatchObject({
+    source: 'wled',
+    ref: { type: 'release', name: 'v16.0.1' },
+    env: 'esp32dev',
+    hacks: [],
+  });
+  await expect(page.locator('.steps .now')).toHaveText('Warteschlange');
+  r.stage = 'compile';
+  await page.clock.fastForward('00:31');
+  await expect(page.locator('.steps .now')).toHaveText('Kompilieren');
+  await expect(page.locator('.steps .done')).toHaveText(['Warteschlange', 'Vorbereiten', 'Quellen laden']);
+  r.stage = 'done';
+  await page.clock.fastForward('00:31');
+  await expect(page.getByTestId('build-state')).toHaveAttribute('data-state', 'done');
+  await expect(page.getByRole('link', { name: 'wled.bin herunterladen' })).toHaveAttribute(
+    'href',
+    'https://raw.githubusercontent.com/wled-compile1/myrepo1/refs/heads/main/20261204/20261204102030AbCdEfGhIj/wled.bin',
+  );
+  await expect.poll(() => manifests.length).toBeGreaterThan(0);
+  await expect(page.getByText('Das Ergebnis-Paket ist unvollständig')).toHaveCount(0);
+});

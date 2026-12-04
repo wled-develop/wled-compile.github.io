@@ -55,6 +55,16 @@ export interface State {
 
 const TICKET_PARAMS = ['login', 'startdate', 'enddate', 'pwd'] as const;
 
+/**
+ * Which backend builds (CMP-29): the legacy endpoints until the owner has uploaded v2; "?backend=v2" in the
+ * address switches for testing, DEFAULT_BACKEND switches for everyone.
+ */
+export const DEFAULT_BACKEND: 'legacy' | 'v2' = 'legacy';
+export function backendFromUrl(search: string): 'legacy' | 'v2' {
+  const b = new URLSearchParams(search).get('backend');
+  return b === 'v2' || b === 'legacy' ? b : DEFAULT_BACKEND;
+}
+
 export function ticketFromUrl(search: string): Ticket | null {
   const p = new URLSearchParams(search);
   if (!TICKET_PARAMS.some((k) => p.has(k))) return null;
@@ -76,11 +86,13 @@ export function createStore(opts: StoreOptions = {}) {
   const gh = opts.github ?? createGithubClient({ fetch: f });
   const now = opts.now ?? (() => Date.now());
   const src0 = sources[0]!;
+  const search = opts.search ?? (typeof location === 'undefined' ? '' : location.search);
+  const backend = backendFromUrl(search);
   const recent = readRecent();
   const running = recent.find((r) => r.state === 'running') ?? null;
 
   let state: State = {
-    ticket: ticketFromUrl(opts.search ?? (typeof location === 'undefined' ? '' : location.search)),
+    ticket: ticketFromUrl(search),
     cfg: emptyConfig(src0.id, { type: 'branch', name: '' }, src0.recommended.esp32),
     refs: { status: 'idle' },
     groups: versionGroups(src0, null),
@@ -343,6 +355,7 @@ export function createStore(opts: StoreOptions = {}) {
       hacks: state.cfg.hacks,
       ticketQuery: privateMode() ? state.ticket!.query : undefined,
       now: now(),
+      backend,
     });
     if (!r.ok) {
       set({ starting: false, startError: r.error });
@@ -378,6 +391,7 @@ export function createStore(opts: StoreOptions = {}) {
 
   return {
     get,
+    backend,
     subscribe(l: () => void) {
       listeners.add(l);
       return () => void listeners.delete(l);

@@ -170,7 +170,12 @@
       "step": {
         "accepted": "Angenommen",
         "running": "Läuft",
-        "done": "Fertig"
+        "done": "Fertig",
+        "queue": "Warteschlange",
+        "prepare": "Vorbereiten",
+        "source": "Quellen laden",
+        "compile": "Kompilieren",
+        "store": "Ablegen"
       },
       "runningSince": "Läuft seit",
       "duration": "dauert meist 5–10 Minuten.",
@@ -190,7 +195,8 @@
       "recheck": "Erneut prüfen",
       "staleTitle": "Einstellungen geändert seit diesem Build ({{time}} Uhr).",
       "staleText": "Die fertige Firmware enthält die neuen Änderungen nicht.",
-      "rebuild": "Mit den neuen Einstellungen neu bauen"
+      "rebuild": "Mit den neuen Einstellungen neu bauen",
+      "packageBad": "Das Ergebnis-Paket ist unvollständig oder fehlerhaft; bitte das Protokoll ansehen. wled.bin lässt sich trotzdem herunterladen."
     },
     "recent": {
       "title": "Zuletzt gebaut",

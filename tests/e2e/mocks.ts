@@ -46,17 +46,20 @@ export interface MockOptions {
   ticket?: 'OK' | 'EXPIRED' | 'ERROR';
   /** what the result files say: undefined = not there yet */
   result?: () => 'done' | 'failed' | undefined;
+  /** backend v2: where the run is (queued = not listed yet) */
+  v2?: () => 'queued' | 'compile' | 'done' | 'failed';
 }
 
 export interface MockLog {
   gate: { url: string; body: string }[];
+  v2: { url: string; body: string }[];
   api: string[];
 }
 
 const cors = { 'access-control-allow-origin': '*' };
 
 export async function mockNetwork(page: Page, opts: MockOptions = {}): Promise<MockLog> {
-  const log: MockLog = { gate: [], api: [] };
+  const log: MockLog = { gate: [], v2: [], api: [] };
   await page.route('https://api.github.com/**', (route: Route) => {
     const url = new URL(route.request().url());
     log.api.push(url.pathname);
@@ -71,6 +74,30 @@ export async function mockNetwork(page: Page, opts: MockOptions = {}): Promise<M
         },
         body: '{}',
       });
+    if (url.pathname.endsWith('/actions/workflows/wled-compile-v2.yaml/runs')) {
+      const st = opts.v2?.() ?? 'queued';
+      const runs =
+        st === 'queued'
+          ? []
+          : [{ id: 7, display_title: 'build 20261204102030AbCdEfGhIj', status: st === 'compile' ? 'in_progress' : 'completed' }];
+      return route.fulfill({
+        status: 200,
+        headers: { ...cors, 'content-type': 'application/json' },
+        body: JSON.stringify({ workflow_runs: runs }),
+      });
+    }
+    if (url.pathname.endsWith('/actions/runs/7/jobs')) {
+      const steps = [
+        { name: 'Prepare', status: 'completed' },
+        { name: 'Fetch source', status: 'completed' },
+        { name: 'Compile', status: 'in_progress' },
+      ];
+      return route.fulfill({
+        status: 200,
+        headers: { ...cors, 'content-type': 'application/json' },
+        body: JSON.stringify({ jobs: [{ status: 'in_progress', steps }] }),
+      });
+    }
     const m = /^\/repos\/([^/]+\/[^/]+)\/(branches|releases)$/.exec(url.pathname);
     const repo = m ? GH[m[1] as keyof typeof GH] : undefined;
     if (!m || !repo) return route.fulfill({ status: 404, headers: cors, body: '{}' });
@@ -82,6 +109,19 @@ export async function mockNetwork(page: Page, opts: MockOptions = {}): Promise<M
   });
   await page.route('https://raw.githubusercontent.com/**', (route: Route) => {
     const url = new URL(route.request().url());
+    const v2f =
+      opts.v2 &&
+      /^\/wled-compile1\/myrepo1\/refs\/heads\/main\/\d{8}\/\w+\/(result\.json|build-info\.json|log\.txt|[\w-]+\.bin)$/.exec(url.pathname);
+    if (v2f) {
+      const st = opts.v2!();
+      if (st !== 'done' && st !== 'failed') return route.fulfill({ status: 404, headers: cors, body: '404: Not Found' });
+      if (v2f[1] === 'result.json') return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ ok: st === 'done' }) });
+      if (v2f[1] === 'build-info.json' && st === 'done')
+        return route.fulfill({ status: 200, headers: cors, body: readFileSync('tests/fixtures/v2/build-info-esp32.json', 'utf8') });
+      if (v2f[1] === 'log.txt')
+        return route.fulfill({ status: 200, headers: cors, body: st === 'failed' ? 'x.cpp:1:2: error: boom\n' : 'ok\n' });
+      return route.fulfill({ status: st === 'done' ? 200 : 404, headers: cors, body: 'x' });
+    }
     const res = /^\/wled-compile1\/myrepo1\/refs\/heads\/main\/\d{8}\/\w+\/(log\.txt|wled\.bin|manifest_file\.json)$/.exec(url.pathname);
     if (res) {
       const r = opts.result?.();
@@ -103,6 +143,14 @@ export async function mockNetwork(page: Page, opts: MockOptions = {}): Promise<M
   await page.route('https://wled-api.myhome-control.de/**', (route: Route) => {
     const req = route.request();
     const url = new URL(req.url());
+    if (url.pathname.endsWith('/v2/build.php')) {
+      log.v2.push({ url: req.url(), body: req.postData() ?? '' });
+      return route.fulfill({
+        status: 200,
+        headers: cors,
+        body: JSON.stringify({ ok: true, date: '20261204', ident: '20261204102030AbCdEfGhIj', runName: 'build 20261204102030AbCdEfGhIj' }),
+      });
+    }
     if (url.pathname.endsWith('/validate.php')) return route.fulfill({ status: 200, headers: cors, body: opts.ticket ?? 'ERROR' });
     if (url.pathname.endsWith('/gate_post2.php')) {
       log.gate.push({ url: req.url(), body: req.postData() ?? '' });
