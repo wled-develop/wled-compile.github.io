@@ -1,6 +1,7 @@
 {
   "app": {
     "subtitle": "Eigene WLED-Firmware online bauen und direkt flashen",
+    "disclaimerTitle": "Haftungsausschluss",
     "close": "Schließen",
     "or": " oder ",
     "browser": {

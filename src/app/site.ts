@@ -1,4 +1,5 @@
 import type { LocalizedText, SiteConfig } from '../shared';
+import legal from './legal.json';
 
 /** privacy section of the compiler, wording approved by the owner 2026-12-04 (docs/compile-datenschutz-entwurf.md) */
 const privacyAddendum: LocalizedText = {
@@ -31,6 +32,9 @@ export const site: SiteConfig = {
   legal: { webSerial: true, privacyAddendum },
   counter: true,
 };
+
+/** disclaimer below the page (docs/rechtstexte-pruefung.md 4.2, hard rule 3: wording only changes with approval) */
+export const legalTexts = legal;
 
 /** legacy colour sequence of the title "WLED online compiler" (one per letter); "darkmagemnta" corrected (G-35) */
 export const titleColors = [
