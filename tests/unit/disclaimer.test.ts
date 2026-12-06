@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { pick } from '../../src/shared';
-import { legalTexts } from '../../src/app/site';
+import { disclaimerHtml, legalTexts } from '../../src/app/site';
 
 const h = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 16);
 
@@ -23,5 +23,14 @@ describe('compile disclaimer (CMP-36, docs/rechtstexte-pruefung.md 4.2)', () => 
   it('shows the English text for Russian and Ukrainian', () => {
     expect(pick(legalTexts.disclaimer, 'ru')).toBe(legalTexts.disclaimer.en);
     expect(pick(legalTexts.disclaimer, 'ua')).toBe(legalTexts.disclaimer.en);
+  });
+  it('opens the links of the disclaimer in a new tab without changing the approved text', () => {
+    for (const lang of ['de', 'en'] as const) {
+      const html = disclaimerHtml(lang);
+      const links = html.match(/<a [^>]*>/g) ?? [];
+      expect(links.length).toBeGreaterThan(0);
+      for (const a of links) expect(a).toContain('target="_blank" rel="noopener"');
+      expect(html.replaceAll('target="_blank" rel="noopener" ', '')).toBe(legalTexts.disclaimer[lang]);
+    }
   });
 });
