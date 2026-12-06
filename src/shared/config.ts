@@ -17,7 +17,7 @@ export interface SiteConfig {
    * storageChoices replaces "a language or appearance (light/dark)" in the storage sentence (approved wording only).
    */
   legal: { webSerial?: boolean; privacyAddendum?: LocalizedText; storageChoices?: LocalizedText };
-  /** count one visit per browser (G-23); always off in dev, tests and automated browsers */
+  /** count one request per visit (G-23, see counter.ts); always off in dev, tests and automated browsers */
   counter: boolean;
 }
 
