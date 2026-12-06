@@ -20,11 +20,13 @@ export function shouldCount(env: { dev: boolean; mode: string; webdriver: boolea
 }
 
 /**
- * True when this page load starts a visit: a fresh navigation (not reload, back/forward or
- * prerender) whose referrer is not this site. Browsers without Navigation Timing count as fresh.
+ * True when this page load starts a visit: a fresh navigation (not reload or back/forward) whose
+ * referrer is not this site. Browsers without Navigation Timing count as fresh. A prerendered page
+ * (type 'prerender' in older browsers, 'navigate' in current ones) counts once shown, see countVisit.
  */
 export function isNewVisit(load: { navigationType?: string | undefined; referrer: string; host: string }): boolean {
-  if (load.navigationType !== undefined && load.navigationType !== 'navigate') return false;
+  const type = load.navigationType;
+  if (type !== undefined && type !== 'navigate' && type !== 'prerender') return false;
   if (!load.referrer) return true;
   try {
     return new URL(load.referrer).host !== load.host;

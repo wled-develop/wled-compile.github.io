@@ -13,7 +13,7 @@ export const COUNTER_FLAG = '__wledVisitCounted';
 
 export const COUNTER_BOOT_SCRIPT =
   `(function(){try{if(navigator.webdriver||window.${COUNTER_FLAG})return;window.${COUNTER_FLAG}=1;` +
-  `var n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];if(n&&n.type!=='navigate')return;` +
+  `var n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];if(n&&n.type!=='navigate'&&n.type!=='prerender')return;` +
   `var r=document.referrer;if(r){try{if(new URL(r).host===location.host)return}catch(e){}}` +
   `var s=function(){fetch('${COUNTER_URL}',{method:'GET',mode:'no-cors',keepalive:true}).catch(function(){})};` +
   `if(document.prerendering)document.addEventListener('prerenderingchange',s,{once:true});else s()}catch(e){}})()`;
