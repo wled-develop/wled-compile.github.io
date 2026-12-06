@@ -7,7 +7,7 @@ import { Sections } from './components/Sections';
 import { Side } from './components/Side';
 import { isStale, useCurrentKey, useDerived } from './derived';
 import { getStore, useStore } from './store';
-import { legalTexts, site, titleColors } from './site';
+import { disclaimerHtml, site, titleColors } from './site';
 
 /** Compile page (CMP-02): one page with collapsible areas, header with source/version/environment, side column. */
 export function App() {
@@ -33,7 +33,7 @@ export function App() {
         </div>
         <details className="mt-5 small">
           <summary className="text-body-secondary">{t('app.disclaimerTitle')}</summary>
-          <p className="mt-2" dangerouslySetInnerHTML={{ __html: pick(legalTexts.disclaimer, i18n.language as Lang) }} />
+          <p className="mt-2" dangerouslySetInnerHTML={{ __html: disclaimerHtml(i18n.language as Lang) }} />
         </details>
       </main>
       <MobileBar />
