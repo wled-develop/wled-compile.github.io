@@ -44,8 +44,8 @@ describe('shared privacy policy (docs/rechtstexte-pruefung.md 5.3)', () => {
 
   it('keeps the approved wording (hard rule 3): a change needs the owner and a new hash here', () => {
     expect({ de: h(JSON.stringify(privacy.de)), en: h(JSON.stringify(privacy.en)) }).toEqual({
-      de: 'e710082e8ca8c323', // storage sentence with {{choices}}, approved by the owner 2026-12-03
-      en: 'cc3380fb61c202b0',
+      de: 'da4e0f99697d6085', // visitor counter once per visitor and day (variant 2), approved by the owner 2026-12-06
+      en: 'ec62fa6772dab5fe',
     });
   });
 
