@@ -169,6 +169,7 @@ for (const lang of ['de', 'en'] as const)
     await page.getByRole('dialog').locator('.btn-warning').click();
     await page.clock.fastForward('00:31');
     await expect(page.getByTestId('build-state')).toHaveAttribute('data-state', 'done');
+    await expect(page.locator('.modal-backdrop')).toHaveCount(0); // axe must not see the fading dialog
     const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
     expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
