@@ -5,7 +5,7 @@ import { legalTexts } from '../../src/app/site';
 
 const h = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 16);
 
-describe('compile disclaimer (docs/rechtstexte-pruefung.md 4.2, TODO 63)', () => {
+describe('compile disclaimer (CMP-36, docs/rechtstexte-pruefung.md 4.2)', () => {
   it('keeps the approved wording (hard rule 3): a change needs the owner and a new hash here', () => {
     expect({ de: h(legalTexts.disclaimer.de), en: h(legalTexts.disclaimer.en) }).toEqual({
       de: '374146a01513f54e',
@@ -22,5 +22,6 @@ describe('compile disclaimer (docs/rechtstexte-pruefung.md 4.2, TODO 63)', () =>
 
   it('shows the English text for Russian and Ukrainian', () => {
     expect(pick(legalTexts.disclaimer, 'ru')).toBe(legalTexts.disclaimer.en);
+    expect(pick(legalTexts.disclaimer, 'ua')).toBe(legalTexts.disclaimer.en);
   });
 });
