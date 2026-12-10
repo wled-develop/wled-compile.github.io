@@ -90,6 +90,22 @@ describe('generateEnv', () => {
     expect(unknown.notes).toEqual(['base-usermods-unknown']);
   });
 
+  it('lib_ignore from the dataset (D10): keeps the base value, skips what the base ignores already', () => {
+    const cfg = emptyConfig('wled', { type: 'branch', name: 'main' }, 'esp32dev');
+    cfg.options = { WLED_DISABLE_ESPNOW: true };
+    const withBase = generateEnv(cfg, datasets.main, { baseLibIgnore: ['esp_dmx'] });
+    expect(withBase.text).toContain('lib_ignore =\n  ${env:esp32dev.lib_ignore}\n  wled-espnow');
+    expect(generateEnv(cfg, datasets.main, { baseLibIgnore: null }).text).toContain('lib_ignore =\n  wled-espnow');
+    expect(generateEnv(cfg, datasets.main, { baseLibIgnore: ['wled-espnow'] }).text).not.toContain('lib_ignore');
+    const unknown = generateEnv(cfg, datasets.main);
+    expect(unknown.text).toContain('${env:esp32dev.lib_ignore}');
+    expect(unknown.notes).toEqual([]);
+    // 16.0.1 has no library wled-espnow: the flag alone
+    const c16 = emptyConfig('wled', { type: 'release', name: 'v16.0.1' }, 'esp32dev');
+    c16.options = { WLED_DISABLE_ESPNOW: true };
+    expect(generateEnv(c16, datasets['16'], { baseLibIgnore: null }).text).not.toContain('lib_ignore');
+  });
+
   it('library method: base entries written in short form are matched to their folder', () => {
     const cfg = emptyConfig('wled', { type: 'release', name: 'v16.0.1' }, 'esp32dev');
     cfg.removeUsermods = ['BH1750_v2'];
