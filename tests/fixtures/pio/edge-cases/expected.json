@@ -536,6 +536,73 @@
    ]
   ],
   [
+   "env:unset_refs",
+   [
+    [
+     "board",
+     "esp32dev"
+    ],
+    [
+     "lib_ignore",
+     [
+      "own/lib"
+     ]
+    ],
+    [
+     "build_unflags",
+     []
+    ],
+    [
+     "custom_speed",
+     "9600"
+    ],
+    [
+     "custom_type",
+     "release"
+    ],
+    [
+     "custom_none",
+     "None"
+    ],
+    [
+     "custom_bool",
+     "True"
+    ],
+    [
+     "custom_list",
+     "load"
+    ],
+    [
+     "custom_filter",
+     "+<*> -<.git/> -<.svn/>"
+    ],
+    [
+     "framework",
+     [
+      "arduino"
+     ]
+    ],
+    [
+     "board_build.flash_mode",
+     "dout"
+    ],
+    [
+     "lib_deps",
+     [
+      "first/lib @ 1.0",
+      "https://github.com/x/y.git#tag",
+      "git+https://example.com/repo#branch"
+     ]
+    ],
+    [
+     "build_flags",
+     [
+      "-D FROM_ENV"
+     ]
+    ]
+   ]
+  ],
+  [
    "env:from_extra",
    [
     [

@@ -73,6 +73,19 @@ describe('special cases PlatformIO cannot show (it hangs or fails)', () => {
     expect(cfg.problems.map((p) => p.kind).sort()).toEqual(['interpolation', 'missing-section', 'sysenv']);
   });
 
+  it('unset options with a machine-dependent default (paths) are not resolvable; unknown options still fail', () => {
+    const cfg = parsePio([
+      {
+        name: 'p.ini',
+        // checked with PlatformIO 6.2.0: ${platformio.default_envs} → "", ${env:zz.build_type} → "release" (no [env:zz])
+        text: '[platformio]\n[common]\nx = 1\n[env:a]\nbuild_flags = -D D=${platformio.build_dir} -D E=${platformio.default_envs} -D B=${env:zz.build_type}\ncustom = ${common.nope}\n',
+      },
+    ]);
+    expect(cfg.get('env:a', 'build_flags')).toEqual(['-D D=${platformio.build_dir} -D E= -D B=release']);
+    cfg.get('env:a', 'custom');
+    expect(cfg.problems.map((p) => p.kind).sort()).toEqual(['missing-option', 'sysenv']);
+  });
+
   it('configparser comment rule: the first prefix round decides (checked with Python: "x#y #z")', () => {
     const d = new IniData().read('[s]\na = x#y #z ;w\nb = u;v ;w\n');
     expect(d.sections.get('s')).toEqual(
