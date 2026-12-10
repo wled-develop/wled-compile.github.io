@@ -1,6 +1,7 @@
 {
   "app": {
     "subtitle": "Build your own WLED firmware online and flash it right away",
+    "disclaimerTitle": "Disclaimer",
     "close": "Close",
     "or": " or ",
     "browser": {

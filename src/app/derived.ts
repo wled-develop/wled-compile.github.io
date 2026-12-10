@@ -95,7 +95,12 @@ export function derive(cfg: Config, ds: Dataset | null, view: EnvView | null, mc
   const base = baseUsermods(view, ds);
   const defs = baseDefines(view);
   const chip = mcu ? chips[mcu] : undefined;
-  const gen = ds ? generateEnv(cfg, ds, { baseUsermods: view ? view.usermods.map((u) => u.raw) : undefined }) : null;
+  const gen = ds
+    ? generateEnv(cfg, ds, {
+        baseUsermods: view ? view.usermods.map((u) => u.raw) : undefined,
+        baseLibIgnore: view ? view.libIgnore : undefined,
+      })
+    : null;
   const findings = ds
     ? validate(cfg, ds, {
         mcu,

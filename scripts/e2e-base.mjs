@@ -1,5 +1,5 @@
 // Preview check (G-39): build the site under a base path like a project page in the test account
-// (wled-develop.github.io/<repo>/) and run tests/e2e/base-path.spec.ts against it. Afterwards the
+// (wled-develop.github.io/<repo>/) and run tests/e2e/base-path.spec.ts and counter.spec.ts (previews never count) against it. Afterwards the
 // normal build ("/") is restored, so `npm run e2e` keeps testing the production build.
 //
 //   npm run e2e:base [-- /mein-pfad/]
@@ -17,7 +17,8 @@ const run = (args, env) => {
   return r.status ?? 1;
 };
 let status = run(['run', 'build'], { BASE_PATH: base });
-if (status === 0) status = run(['exec', '--', 'playwright', 'test', 'tests/e2e/base-path.spec.ts'], { BASE_PATH: base });
+if (status === 0)
+  status = run(['exec', '--', 'playwright', 'test', 'tests/e2e/base-path.spec.ts', 'tests/e2e/counter.spec.ts'], { BASE_PATH: base });
 // restore the production build (also after a failure)
 const restore = run(['run', 'build'], { BASE_PATH: '' });
 process.exit(status || restore);

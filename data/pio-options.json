@@ -1,9 +1,10 @@
 {
-  "comment": "Option metadata of PlatformIO Core 6.2.0 (platformio/project/options.py): which options take several values, their type and old names. Used by src/core/pioIni.ts to read platformio.ini like PlatformIO (CMP-34). Regenerate by hand when PlatformIO changes these semantics.",
+  "comment": "Option metadata of PlatformIO Core 6.2.0 (platformio/project/options.py): which options take several values, their type, old names and defaults (default: the value PlatformIO uses when the option is not set; machineDefault: depends on the build machine). Used by src/core/pioIni.ts to read platformio.ini like PlatformIO (CMP-34). Regenerate by hand when PlatformIO changes these semantics.",
   "options": [
     {
       "scope": "platformio",
-      "name": "name"
+      "name": "name",
+      "machineDefault": true
     },
     {
       "scope": "platformio",
@@ -24,27 +25,32 @@
       "scope": "platformio",
       "name": "core_dir",
       "oldnames": ["home_dir"],
-      "path": true
+      "path": true,
+      "machineDefault": true
     },
     {
       "scope": "platformio",
       "name": "globallib_dir",
-      "path": true
+      "path": true,
+      "machineDefault": true
     },
     {
       "scope": "platformio",
       "name": "platforms_dir",
-      "path": true
+      "path": true,
+      "machineDefault": true
     },
     {
       "scope": "platformio",
       "name": "packages_dir",
-      "path": true
+      "path": true,
+      "machineDefault": true
     },
     {
       "scope": "platformio",
       "name": "cache_dir",
-      "path": true
+      "path": true,
+      "machineDefault": true
     },
     {
       "scope": "platformio",
@@ -54,57 +60,68 @@
     {
       "scope": "platformio",
       "name": "workspace_dir",
-      "path": true
+      "path": true,
+      "machineDefault": true
     },
     {
       "scope": "platformio",
       "name": "build_dir",
-      "path": true
+      "path": true,
+      "machineDefault": true
     },
     {
       "scope": "platformio",
       "name": "libdeps_dir",
-      "path": true
+      "path": true,
+      "machineDefault": true
     },
     {
       "scope": "platformio",
       "name": "include_dir",
-      "path": true
+      "path": true,
+      "machineDefault": true
     },
     {
       "scope": "platformio",
       "name": "src_dir",
-      "path": true
+      "path": true,
+      "machineDefault": true
     },
     {
       "scope": "platformio",
       "name": "lib_dir",
-      "path": true
+      "path": true,
+      "machineDefault": true
     },
     {
       "scope": "platformio",
       "name": "data_dir",
-      "path": true
+      "path": true,
+      "machineDefault": true
     },
     {
       "scope": "platformio",
       "name": "test_dir",
-      "path": true
+      "path": true,
+      "machineDefault": true
     },
     {
       "scope": "platformio",
       "name": "boards_dir",
-      "path": true
+      "path": true,
+      "machineDefault": true
     },
     {
       "scope": "platformio",
       "name": "monitor_dir",
-      "path": true
+      "path": true,
+      "machineDefault": true
     },
     {
       "scope": "platformio",
       "name": "shared_dir",
-      "path": true
+      "path": true,
+      "machineDefault": true
     },
     {
       "scope": "env",
@@ -146,7 +163,8 @@
     },
     {
       "scope": "env",
-      "name": "build_type"
+      "name": "build_type",
+      "default": "release"
     },
     {
       "scope": "env",
@@ -168,7 +186,8 @@
       "scope": "env",
       "name": "build_src_filter",
       "multiple": true,
-      "oldnames": ["src_filter"]
+      "oldnames": ["src_filter"],
+      "default": "+<*> -<.git/> -<.svn/>"
     },
     {
       "scope": "env",
@@ -209,11 +228,13 @@
       "scope": "env",
       "name": "monitor_speed",
       "type": "int",
-      "oldnames": ["monitor_baud"]
+      "oldnames": ["monitor_baud"],
+      "default": 9600
     },
     {
       "scope": "env",
-      "name": "monitor_parity"
+      "name": "monitor_parity",
+      "default": "N"
     },
     {
       "scope": "env",
@@ -232,21 +253,25 @@
     },
     {
       "scope": "env",
-      "name": "monitor_eol"
+      "name": "monitor_eol",
+      "default": "CRLF"
     },
     {
       "scope": "env",
       "name": "monitor_raw",
-      "type": "bool"
+      "type": "bool",
+      "default": false
     },
     {
       "scope": "env",
       "name": "monitor_echo",
-      "type": "bool"
+      "type": "bool",
+      "default": false
     },
     {
       "scope": "env",
-      "name": "monitor_encoding"
+      "name": "monitor_encoding",
+      "default": "UTF-8"
     },
     {
       "scope": "env",
@@ -266,21 +291,25 @@
     },
     {
       "scope": "env",
-      "name": "lib_ldf_mode"
+      "name": "lib_ldf_mode",
+      "default": "chain"
     },
     {
       "scope": "env",
-      "name": "lib_compat_mode"
+      "name": "lib_compat_mode",
+      "default": "soft"
     },
     {
       "scope": "env",
       "name": "lib_archive",
-      "type": "bool"
+      "type": "bool",
+      "default": true
     },
     {
       "scope": "env",
       "name": "check_tool",
-      "multiple": true
+      "multiple": true,
+      "default": ["cppcheck"]
     },
     {
       "scope": "env",
@@ -296,16 +325,19 @@
     {
       "scope": "env",
       "name": "check_severity",
-      "multiple": true
+      "multiple": true,
+      "default": ["low", "medium", "high"]
     },
     {
       "scope": "env",
       "name": "check_skip_packages",
-      "type": "bool"
+      "type": "bool",
+      "default": false
     },
     {
       "scope": "env",
-      "name": "test_framework"
+      "name": "test_framework",
+      "default": "unity"
     },
     {
       "scope": "env",
@@ -324,13 +356,15 @@
     {
       "scope": "env",
       "name": "test_speed",
-      "type": "int"
+      "type": "int",
+      "default": 115200
     },
     {
       "scope": "env",
       "name": "test_build_src",
       "type": "bool",
-      "oldnames": ["test_build_project_src"]
+      "oldnames": ["test_build_project_src"],
+      "default": false
     },
     {
       "scope": "env",
@@ -344,11 +378,13 @@
     {
       "scope": "env",
       "name": "debug_build_flags",
-      "multiple": true
+      "multiple": true,
+      "default": ["-Og", "-g2", "-ggdb2"]
     },
     {
       "scope": "env",
-      "name": "debug_init_break"
+      "name": "debug_init_break",
+      "default": "tbreak main"
     },
     {
       "scope": "env",
@@ -364,11 +400,13 @@
       "scope": "env",
       "name": "debug_load_cmds",
       "multiple": true,
-      "oldnames": ["debug_load_cmd"]
+      "oldnames": ["debug_load_cmd"],
+      "default": ["load"]
     },
     {
       "scope": "env",
-      "name": "debug_load_mode"
+      "name": "debug_load_mode",
+      "default": "always"
     },
     {
       "scope": "env",

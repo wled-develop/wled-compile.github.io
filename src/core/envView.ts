@@ -32,6 +32,8 @@ export interface EnvView {
   removedFlags: string[];
   unflags: string[];
   libDeps: string[];
+  /** lib_ignore of the environment; null = none set (not even inherited) */
+  libIgnore: string[] | null;
   usermods: UsermodEntry[];
   /** option → section the value comes from */
   origin: Record<string, string>;
@@ -90,6 +92,7 @@ export function envView(cfg: PioConfig, env: string, usermodFolders: readonly st
     removedFlags: removed,
     unflags,
     libDeps: (cfg.get(section, 'lib_deps') as string[] | null) ?? [],
+    libIgnore: opts.includes('lib_ignore') ? ((cfg.get(section, 'lib_ignore') as string[] | null) ?? []) : null,
     usermods: parseCustomUsermods(str(cfg.get(section, 'custom_usermods')), usermodFolders),
     origin,
     chain: cfg.walk(section).filter((s) => cfg.sections().includes(s)),

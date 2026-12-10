@@ -6,3 +6,4 @@ playwright-report
 index.html
 .lighthouseci
 tests/fixtures
+public/google*.html

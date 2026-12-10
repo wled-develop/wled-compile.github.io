@@ -44,6 +44,7 @@ export const coreOptionSchema = z
     kind: z.enum(['line', 'flagsRef', 'unflags']).optional(),
     flags: z.string().optional(),
     unflags: z.string().optional(),
+    libIgnore: z.array(z.string()).optional(),
   })
   .strict();
 

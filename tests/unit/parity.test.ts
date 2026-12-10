@@ -12,7 +12,7 @@ import { datasets, loadCtx, sources } from './testData';
 /**
  * Parity with the legacy page (CMP-01): the unchanged legacy GenerateEnvText() runs in jsdom; what it writes
  * and saves is loaded by the new loader and regenerated. Every difference must be an issue reported to the
- * user (entry unknown to the chosen version) or a documented deviation D1–D8 (docs/compile-abweichungen.md).
+ * user (entry unknown to the chosen version) or a documented deviation D1–D10 (docs/compile-abweichungen.md).
  */
 
 type LegacyEntry = { id: number; type: string; value_list?: Record<string, string>; sources: number[] };
@@ -60,9 +60,18 @@ function explain(
   otherAll: EnvView,
   issues: LegacyIssue[],
   caseKey: string,
+  dsId: string,
 ): string | null {
   const name = defName(item) ?? /^([\w.]+) = /.exec(item)?.[1];
   const issueNames = new Set(issues.flatMap((i) => ('newId' in i ? i.newId.split(', ') : [])));
+  // D10: lib_ignore = <base value> + wled-espnow, only in main and only with "Disable ESP-NOW" (WLED_DISABLE_ESPNOW)
+  if (
+    side === 'new' &&
+    dsId === 'main' &&
+    /^lib_ignore = \$\{env:[\w.-]+\.lib_ignore\}\n {2}wled-espnow$/.test(item) &&
+    /(^| )-D ?WLED_DISABLE_ESPNOW( |$)/.test(otherAll.buildFlags.join(' '))
+  )
+    return 'D10';
   if (side === 'legacy') {
     // D2: written by the legacy page, unknown to the chosen version (the loader reports it)
     if (name && issueNames.has(name)) return 'D2';
@@ -109,7 +118,7 @@ describe('parity with the legacy page (CMP-01)', () => {
       ['new', d.onlyNew, d.onlyLegacy],
     ] as const) {
       for (const it of items) {
-        const dev = explain(it, side, other, views[side === 'legacy' ? 'new' : 'legacy'], r.issues, key);
+        const dev = explain(it, side, other, views[side === 'legacy' ? 'new' : 'legacy'], r.issues, key, r.dataset);
         if (!dev) unexplained.push(`${side}: ${it}`);
         else {
           devs.add(dev);
@@ -150,7 +159,7 @@ describe('parity with the legacy page (CMP-01)', () => {
         const res = compare(key, leg.envText, leg.saved as unknown as LegacyConfig);
         fails.push(...res.unexplained.map((u) => `${key}: ${u}`));
         // value-level deviations only: such entries must combine without further differences
-        if (!res.issues.length && !res.unexplained.length && [...res.devs].every((d) => ['D4', 'D7', 'D8'].includes(d)))
+        if (!res.issues.length && !res.unexplained.length && [...res.devs].every((d) => ['D4', 'D7', 'D8', 'D10'].includes(d)))
           clean.push({ kind, id, entry });
       };
       for (const s of legacyDs.details.filter((x) => x.sources.includes(v.legIdx)))
@@ -161,7 +170,7 @@ describe('parity with the legacy page (CMP-01)', () => {
         one('usermods', u.id, { usermods: [{ id: u.id, options: (u.options ?? []).map((o) => ({ id: o.id, value: sample(o) })) }] });
       expect(fails).toEqual([]);
 
-      // combinations of entries that are fully supported in this version: same build, deviations D4/D7/D8 only
+      // combinations of entries that are fully supported in this version: same build, deviations D4/D7/D8/D10 only
       const rnd = mulberry32(1000 + VERSIONS.indexOf(v));
       for (let n = 0; n < 40; n++) {
         const pick = clean.filter(() => rnd() < 0.15);
@@ -206,7 +215,10 @@ describe('parity with the legacy page (CMP-01)', () => {
         });
         expect(neu.url).toBe(req.url);
         const unesc = (b: string) => b.replaceAll('\\n', '\n');
-        expect(diffEnv(parseEnv(unesc(neu.body)), parseEnv(unesc(req.body)))).toEqual({ onlyLegacy: [], onlyNew: [] });
+        // first argument is the new body: its extra items land in onlyLegacy; D10 is the only one (V43 disables ESP-NOW)
+        const diff = diffEnv(parseEnv(unesc(neu.body)), parseEnv(unesc(req.body)));
+        expect(diff.onlyNew).toEqual([]);
+        expect(diff.onlyLegacy).toEqual(['lib_ignore = ${env:esp32_eth.lib_ignore}\n  wled-espnow']);
         expect(leg.envText.replaceAll('\n', '\\n')).toBe(req.body);
       }
     },
@@ -219,6 +231,6 @@ describe('parity with the legacy page (CMP-01)', () => {
   });
 
   it('only documented deviations occurred (docs/compile-abweichungen.md in the workspace)', () => {
-    expect([...found.keys()].sort()).toEqual(['D2', 'D3', 'D4', 'D5', 'D7', 'D8']);
+    expect([...found.keys()].sort()).toEqual(['D10', 'D2', 'D3', 'D4', 'D5', 'D7', 'D8']);
   });
 });
