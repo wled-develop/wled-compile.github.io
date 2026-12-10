@@ -3,7 +3,7 @@ import type { Config, CoreOption, Dataset, Setting, Usermod, Value } from './typ
 /**
  * Generator of the PlatformIO env text (CMP-01, CMP-23). Same structure as the legacy GenerateEnvText()
  * (tests/fixtures/legacy/index.html): one [env:custom_build] that extends the chosen base environment,
- * own lines (board = …), then build_flags, build_unflags, lib_deps and custom_usermods.
+ * own lines (board = …), then build_flags, build_unflags, lib_deps, lib_ignore and custom_usermods.
  * Deliberate differences to the legacy page: docs/compile-abweichungen.md (parity test tests/unit/parity.test.ts).
  */
 
@@ -17,6 +17,14 @@ export interface EnvParts {
   buildFlags: string[];
   unflags: string[];
   libDeps: string[];
+  /** libraries to add to lib_ignore (from CoreOption.libIgnore), without those the base environment ignores already */
+  libIgnore: string[];
+  /**
+   * lib_ignore of the base environment: false = it has none, so the line holds only the new entries; true or
+   * undefined (unknown) = the line starts with ${env:<base>.lib_ignore} (PlatformIO resolves it to empty if the
+   * base sets none, so the reference is safe when unknown; without it the base entries would be lost)
+   */
+  baseLibIgnore?: boolean;
   /** null = leave custom_usermods as inherited from the base environment */
   customUsermods: string[] | null;
 }
@@ -36,6 +44,8 @@ export interface GenerateContext {
    * platformio.ini parser (src/core/envView.ts, CMP-34); undefined = unknown
    */
   baseUsermods?: string[] | undefined;
+  /** lib_ignore of the base environment (src/core/envView.ts); null = it has none, undefined = unknown */
+  baseLibIgnore?: string[] | null | undefined;
 }
 
 /**
@@ -70,7 +80,7 @@ const push = (list: string[], items: readonly string[] | undefined) => {
 };
 
 export function envParts(cfg: Config, ds: Dataset, ctx: GenerateContext = {}): Omit<GenerateResult, 'text'> {
-  const parts: EnvParts = { lines: [], buildFlags: [], unflags: [], libDeps: [], customUsermods: null };
+  const parts: EnvParts = { lines: [], buildFlags: [], unflags: [], libDeps: [], libIgnore: [], customUsermods: null };
   const skipped: string[] = [];
   const notes: string[] = [];
   const optIds = new Set(ds.options.map((o) => o.id));
@@ -83,6 +93,13 @@ export function envParts(cfg: Config, ds: Dataset, ctx: GenerateContext = {}): O
     else if (o.kind === 'flagsRef') parts.buildFlags.push(o.flags ?? '');
     else if (o.kind === 'unflags') parts.unflags.push(o.unflags ?? '');
     else parts.buildFlags.push(formatDefine(o, v));
+    push(parts.libIgnore, o.libIgnore);
+  }
+  // lib_ignore keeps the entries of the base environment; ones it ignores already need no line
+  if (ctx.baseLibIgnore !== undefined) {
+    parts.baseLibIgnore = ctx.baseLibIgnore !== null;
+    const known = new Set(ctx.baseLibIgnore ?? []);
+    parts.libIgnore = parts.libIgnore.filter((l) => !known.has(l));
   }
 
   const umById = new Map(ds.usermods.map((u) => [u.id, u]));
@@ -148,6 +165,10 @@ export function renderEnv(env: string, p: EnvParts): string {
   if (p.buildFlags.length) out.push(`build_flags = \${env:${env}.build_flags} ${p.buildFlags.join(' ')}`);
   if (p.unflags.length) out.push(`build_unflags = ${p.unflags.join(' ')}`);
   if (p.libDeps.length) out.push(`lib_deps = \n  \${env:${env}.lib_deps}\n  ${p.libDeps.join('\n  ')}`);
+  if (p.libIgnore.length) {
+    const base = p.baseLibIgnore === false ? [] : [`\${env:${env}.lib_ignore}`];
+    out.push(`lib_ignore =\n  ${[...base, ...p.libIgnore].join('\n  ')}`);
+  }
   if (p.customUsermods) {
     // WLED reads custom_usermods per line: external entries ("name = url", URLs) need their own line
     const external = p.customUsermods.some((u) => /\s|=|:\/\/|@|\//.test(u));

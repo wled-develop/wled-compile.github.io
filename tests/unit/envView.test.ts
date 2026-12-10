@@ -73,6 +73,29 @@ describe('envView on the frozen WLED files (CMP-31)', () => {
     }
   });
 
+  it('main: "Disable ESP-NOW" ignores wled-espnow in every environment, keeps the base lib_ignore (D10)', () => {
+    const text = readFileSync(join(DIR, 'wled-main', 'platformio.ini'), 'utf8');
+    const cfg = parsePio([{ name: 'platformio.ini', text }]);
+    const kinds = new Set<string>();
+    for (const env of cfg.envs()) {
+      const base = envView(cfg, env, folders('main'));
+      const c = emptyConfig('wled', { type: 'branch', name: 'main' }, env);
+      c.options = { WLED_DISABLE_ESPNOW: true };
+      const gen = generateEnv(c, datasets.main, { baseLibIgnore: base.libIgnore });
+      expect(gen.notes).toEqual([]);
+      // what PlatformIO gets: the platformio.ini plus the generated environment
+      const all = parsePio([{ name: 'platformio.ini', text: `${text}\n${gen.text}\n` }]);
+      const v = envView(all, 'custom_build', folders('main'));
+      expect(v.problems, env).toEqual([]);
+      expect(v.libIgnore, env).toContain('wled-espnow');
+      for (const l of base.libIgnore ?? []) expect(v.libIgnore, env).toContain(l);
+      kinds.add(base.libIgnore === null ? 'none' : base.libIgnore.includes('wled-espnow') ? 'already' : 'other');
+      if (base.libIgnore?.includes('wled-espnow')) expect(gen.text, env).not.toContain('lib_ignore');
+    }
+    // the frozen file covers all three cases (no lib_ignore, other entries, wled-espnow already ignored)
+    expect([...kinds].sort()).toEqual(['already', 'none', 'other']);
+  });
+
   it('every environment of every frozen file resolves without problems', () => {
     for (const [d, id] of [
       ['wled-0.14.4', '0.14'],

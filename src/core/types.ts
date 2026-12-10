@@ -59,6 +59,11 @@ export interface CoreOption extends Setting {
   flags?: string;
   /** unflags: text appended to build_unflags */
   unflags?: string;
+  /**
+   * libraries for lib_ignore while the option is set; e.g. WLED_DISABLE_ESPNOW in main empties the library
+   * wled-espnow, which WLED's validate_modules.py would report as a module without code
+   */
+  libIgnore?: string[];
 }
 
 export interface Usermod {
