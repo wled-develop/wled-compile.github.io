@@ -55,8 +55,7 @@
     {
       "scope": "platformio",
       "name": "build_cache_dir",
-      "path": true,
-      "machineDefault": true
+      "path": true
     },
     {
       "scope": "platformio",

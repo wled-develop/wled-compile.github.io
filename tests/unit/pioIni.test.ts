@@ -86,6 +86,18 @@ describe('special cases PlatformIO cannot show (it hangs or fails)', () => {
     expect(cfg.problems.map((p) => p.kind).sort()).toEqual(['missing-option', 'sysenv']);
   });
 
+  it('known [platformio] options give their default even without a [platformio] section (PlatformIO 6.2.0)', () => {
+    const cfg = parsePio([
+      {
+        name: 'p.ini',
+        text: '[env:a]\nx = A${platformio.default_envs}B ${platformio.description} ${platformio.build_cache_dir}\ny = ${platformio.nope}\n',
+      },
+    ]);
+    expect(cfg.get('env:a', 'x')).toBe('AB None None');
+    cfg.get('env:a', 'y');
+    expect(cfg.problems.map((p) => p.kind)).toEqual(['missing-section']);
+  });
+
   it('configparser comment rule: the first prefix round decides (checked with Python: "x#y #z")', () => {
     const d = new IniData().read('[s]\na = x#y #z ;w\nb = u;v ;w\n');
     expect(d.sections.get('s')).toEqual(

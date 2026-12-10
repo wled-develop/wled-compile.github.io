@@ -13,7 +13,8 @@ import pioOptions from '../../data/pio-options.json';
  *    inheritance; options with several values are split at newlines (or ", ") and comments dropped;
  *    int/bool options are cast; old option names count for the new ones. A reference to a PlatformIO option
  *    that is not set gives its default like ProjectConfig.get() (empty for multi-value options without one,
- *    "None" for single values without one); only unknown options in a reference fail.
+ *    "None" for single values without one), also when the section is missing; a reference fails only for
+ *    an option PlatformIO does not know (in a missing section, or not set in a custom section).
  *
  * Instead of failing like PlatformIO, problems are collected and the text is kept (shown as "not resolvable").
  * Parity with `pio project config --json-output`: tests/unit/pioIni.test.ts on frozen files.
@@ -280,7 +281,8 @@ export class PioConfig {
         this.problem({ kind: 'cycle', section, option, detail: `infinite recursion via ${whole}` });
         return whole;
       }
-      if (!this.data.sections.has(target) && !(target.startsWith('env:') || target === 'env')) {
+      // a missing section fails only for options PlatformIO does not know (known ones give their default)
+      if (!this.data.sections.has(target) && !(target.startsWith('env:') || target === 'env') && !PioConfig.meta(target, opt)) {
         this.problem({ kind: 'missing-section', section, option, detail: `${whole}: no section [${target}]` });
         return whole;
       }
