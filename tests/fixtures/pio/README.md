@@ -26,4 +26,4 @@ cd tests\fixtures\pio\<ordner>; & $S\venv\Scripts\pio.exe project config --json-
 
 Danach `out.json` in `expected.json` übernehmen: Format `{ "generator": …, "config": <Ausgabe> }`, Verzeichnis-Optionen aus `[platformio]` entfernen.
 
-Neue Konstrukte in `main` oder `mdev` kommen als weiterer Ordner dazu. `data/pio-options.json` stammt aus `platformio/project/options.py` derselben Version.
+Neue Konstrukte in `main` oder `mdev` kommen als weiterer Ordner dazu. `data/pio-options.json` stammt aus `platformio/project/options.py` derselben Version, auch die Vorgabewerte (`default`; `machineDefault` für Pfade und Werte, die vom Rechner abhängen).

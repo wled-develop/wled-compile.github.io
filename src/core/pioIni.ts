@@ -11,7 +11,10 @@ import pioOptions from '../../data/pio-options.json';
  *    sections are walked as a stack (the last listed wins over earlier ones); ${section.option} and
  *    ${this.option} are expanded when read, in the context of the requesting section, i.e. after
  *    inheritance; options with several values are split at newlines (or ", ") and comments dropped;
- *    int/bool options are cast; old option names count for the new ones.
+ *    int/bool options are cast; old option names count for the new ones. A reference to a PlatformIO option
+ *    that is not set gives its default like ProjectConfig.get() (empty for multi-value options without one,
+ *    "None" for single values without one), also when the section is missing; a reference fails only for
+ *    an option PlatformIO does not know (in a missing section, or not set in a custom section).
  *
  * Instead of failing like PlatformIO, problems are collected and the text is kept (shown as "not resolvable").
  * Parity with `pio project config --json-output`: tests/unit/pioIni.test.ts on frozen files.
@@ -24,6 +27,10 @@ interface OptionMeta {
   type?: 'int' | 'bool';
   oldnames?: string[];
   path?: boolean;
+  /** value PlatformIO uses when the option is not set */
+  default?: string | number | boolean | string[];
+  /** the default depends on the build machine (paths, project name) */
+  machineDefault?: boolean;
 }
 const META = pioOptions.options as OptionMeta[];
 const metaByKey = new Map(META.map((m) => [`${m.scope}.${m.name}`, m]));
@@ -164,6 +171,15 @@ export class PioConfig {
     return metaByKey.get(`${scope}.${option}`) ?? META.find((m) => m.scope === scope && m.oldnames?.includes(option));
   }
 
+  /** str() of ProjectConfig.get() for an option that is not set: its default, cast and joined like a value */
+  static defaultText(m: OptionMeta): string {
+    const d = m.default;
+    if (d === undefined) return m.multiple ? '' : 'None';
+    if (Array.isArray(d)) return d.join('\n');
+    if (typeof d === 'boolean') return d ? 'True' : 'False';
+    return String(d);
+  }
+
   static multi(items: string): string[] {
     if (!items) return [];
     const parts = items.includes('\n') ? items.split('\n') : items.split(', ');
@@ -265,7 +281,8 @@ export class PioConfig {
         this.problem({ kind: 'cycle', section, option, detail: `infinite recursion via ${whole}` });
         return whole;
       }
-      if (!this.data.sections.has(target) && !(target.startsWith('env:') || target === 'env')) {
+      // a missing section fails only for options PlatformIO does not know (known ones give their default)
+      if (!this.data.sections.has(target) && !(target.startsWith('env:') || target === 'env') && !PioConfig.meta(target, opt)) {
         this.problem({ kind: 'missing-section', section, option, detail: `${whole}: no section [${target}]` });
         return whole;
       }
@@ -273,6 +290,12 @@ export class PioConfig {
       try {
         const v = this.get(target, opt);
         if (v === null) {
+          const m = PioConfig.meta(target, opt);
+          if (m?.machineDefault) {
+            this.problem({ kind: 'sysenv', section, option, detail: `${whole} depends on the build machine` });
+            return whole;
+          }
+          if (m) return PioConfig.defaultText(m);
           this.problem({ kind: 'missing-option', section, option, detail: `${whole}: no option '${opt}' in section [${target}]` });
           return whole;
         }
