@@ -11,6 +11,7 @@
     "mode": {
       "public": "Public mode (free)",
       "publicText": "Settings and log of every build can be viewed by anyone – please do not enter private data such as Wi-Fi passwords.",
+      "ticketWhy": "Private builds run on a protected server that costs us money to operate. Ticket sales cover these costs.",
       "buy": "Build privately: buy a ticket in the shop →",
       "private": "Private mode",
       "ticket": "Ticket",
@@ -204,6 +205,11 @@
       "local": "only in this browser",
       "none": "No builds in this browser yet.",
       "log": "Log",
+      "install": "Install",
+      "installOne": "Install firmware (USB): {{name}}",
+      "again": "Ready – please click “Install” once more.",
+      "gone": "No longer available: results are deleted after 30 days.",
+      "error": "The firmware could not be loaded. Please try again or look at the log.",
       "clear": "Clear list",
       "state": {
         "running": "running",

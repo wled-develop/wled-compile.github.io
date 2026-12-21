@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { mockNetwork, type MockOptions } from './mocks';
@@ -204,4 +205,120 @@ test('backend v2 (default): JSON order, progress in steps, result with package (
   );
   await expect.poll(() => manifests.length).toBeGreaterThan(0);
   await expect(page.getByText('Das Ergebnis-Paket ist unvollständig')).toHaveCount(0);
+});
+
+/** a finished v2 build in the list; the stubs of Web Serial and WebUSB count how often the port dialog is asked for */
+async function openWithRecent(page: Page, v2: () => 'done' | 'queued', serial = true, patch: object = {}) {
+  await page.addInitScript(
+    ({ serial, patch }) => {
+      const w = window as unknown as { ports: number };
+      w.ports = 0;
+      const requestPort = () => {
+        w.ports++;
+        return Promise.reject(new DOMException('none', 'NotFoundError'));
+      };
+      Object.defineProperty(Navigator.prototype, 'serial', { configurable: true, value: serial ? { requestPort } : undefined });
+      // on Android ESP Web Tools asks over WebUSB instead
+      Object.defineProperty(Navigator.prototype, 'usb', {
+        configurable: true,
+        value: { requestDevice: requestPort, getDevices: () => Promise.resolve([]) },
+      });
+      const rec = {
+        date: '20261204',
+        ident: '20261204102030AbCdEfGhIj',
+        private: false,
+        startedAt: Date.UTC(2026, 11, 4, 10, 20),
+        source: 'wled',
+        ref: { type: 'release', name: 'v16.0.1' },
+        env: 'esp32dev',
+        key: 'k',
+        state: 'done',
+        backend: 'v2',
+      };
+      localStorage.setItem('wled-compile:builds', JSON.stringify([{ ...rec, ...patch }]));
+    },
+    { serial, patch },
+  );
+  const infos: string[] = [];
+  page.on('request', (r) => r.url().endsWith('/build-info.json') && infos.push(r.url()));
+  await open(page, { v2 });
+  return infos;
+}
+const ports = (page: Page) => page.evaluate(() => (window as unknown as { ports: number }).ports);
+
+test('recently built: install opens the port dialog, nothing loaded before the click (CMP-37)', async ({ page }) => {
+  const infos = await openWithRecent(page, () => 'done');
+  const install = page.getByTestId('recent').getByRole('button', { name: /^Firmware installieren \(USB\): esp32dev/ });
+  await expect(install).toBeVisible();
+  expect(infos).toHaveLength(0);
+  await install.click();
+  await expect.poll(() => ports(page)).toBe(1);
+  expect(infos).toHaveLength(1);
+  const url = await page.locator('[data-testid=recent] esp-web-install-button').getAttribute('manifest');
+  const m = await page.evaluate(async (u) => (await fetch(u!)).json() as Promise<{ builds: { parts: { path: string }[] }[] }>, url);
+  expect(m.builds[0]!.parts.length).toBeGreaterThan(0);
+  for (const p of m.builds[0]!.parts) expect(p.path).toContain('/20261204/20261204102030AbCdEfGhIj/');
+});
+
+test('recently built: slow connection asks for a second click (CMP-37)', async ({ page }) => {
+  await openWithRecent(page, () => 'done');
+  await page.evaluate(() => Object.defineProperty(navigator, 'userActivation', { value: { isActive: false } }));
+  const install = page.getByTestId('recent').getByRole('button', { name: /^Firmware installieren/ });
+  await install.click();
+  await expect(page.getByTestId('recent')).toContainText('bitte noch einmal auf „Installieren“ klicken');
+  expect(await ports(page)).toBe(0);
+  await install.click();
+  await expect.poll(() => ports(page)).toBe(1);
+  await expect(page.getByTestId('recent')).not.toContainText('noch einmal');
+});
+
+test('recently built: entry of the legacy backend uses its manifest file (CMP-37)', async ({ page }) => {
+  await openWithRecent(page, () => 'done', true, { backend: 'legacy' });
+  await page.route('**/manifest_file.json', (r) => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
+  await page
+    .getByTestId('recent')
+    .getByRole('button', { name: /^Firmware installieren/ })
+    .click();
+  await expect.poll(() => ports(page)).toBe(1);
+  await expect(page.locator('[data-testid=recent] esp-web-install-button')).toHaveAttribute('manifest', /\/manifest_file\.json$/);
+});
+
+test('recently built: private result comes from the server (CMP-37)', async ({ page }) => {
+  await openWithRecent(page, () => 'done', true, { private: true });
+  const files: string[] = [];
+  await page.route('**/cs-api/v2/file.php?**', (r) => {
+    files.push(r.request().url());
+    return r.fulfill({
+      status: 200,
+      headers: { 'access-control-allow-origin': '*' },
+      body: readFileSync('tests/fixtures/v2/build-info-esp32.json', 'utf8'),
+    });
+  });
+  await page
+    .getByTestId('recent')
+    .getByRole('button', { name: /^Firmware installieren/ })
+    .click();
+  await expect.poll(() => ports(page)).toBe(1);
+  expect(files).toHaveLength(1);
+});
+
+test('recently built: result already deleted (CMP-37)', async ({ page }) => {
+  await openWithRecent(page, () => 'queued');
+  const install = page.getByTestId('recent').getByRole('button', { name: /^Firmware installieren/ });
+  await install.click();
+  await expect(page.getByTestId('recent')).toContainText('Ergebnisse werden nach 30 Tagen gelöscht');
+  await expect(install).toBeDisabled();
+  expect(await ports(page)).toBe(0);
+});
+
+test('recently built: no install without Web Serial, download stays (CMP-37)', async ({ page }) => {
+  await openWithRecent(page, () => 'done', false);
+  await expect(page.getByTestId('recent').getByRole('link', { name: 'wled.bin' })).toBeVisible();
+  await expect(page.getByTestId('recent').getByRole('button')).toHaveCount(0);
+  await expect(page.getByText('Flashen über USB ist in diesem Browser nicht möglich')).toBeVisible();
+});
+
+test('public mode explains why the ticket costs money (CMP-32)', async ({ page }) => {
+  await open(page);
+  await expect(page.getByTestId('mode-public')).toContainText('Diese Kosten decken wir über den Ticketverkauf.');
 });

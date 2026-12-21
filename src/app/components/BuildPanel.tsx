@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Lang } from '../../core/types';
-import { PHASES, v2FileUrl } from '../../core/buildRequestV2';
+import { PHASES } from '../../core/buildRequestV2';
 import { resultUrl, type BuildRecord } from '../build';
 import { sourceById } from '../data';
 import { isStale, useCurrentKey, useDerived } from '../derived';
+import { manifestUrl } from '../manifest';
 import { getStore, useStore } from '../store';
 import { usbSupport } from '../support';
 import { findingText, tx } from '../texts';
@@ -283,29 +284,4 @@ function FlashButton({
       {support === 'firefox' && <div className="small text-warning-emphasis">{t('app.browser.firefox')}</div>}
     </>
   );
-}
-
-/** blob: URL of an ESP Web Tools manifest for a v2 result; parts point to the result files */
-async function manifestUrl(r: BuildRecord): Promise<string> {
-  const res = await fetch(resultUrl(r, 'build-info.json'), { cache: 'no-store' });
-  if (!res.ok) throw new Error('build-info.json');
-  const { validateBuildInfo } = await import('../../core/firmware/buildInfo');
-  const v = validateBuildInfo(await res.json());
-  if (!v.ok) throw new Error(v.errors.join('; '));
-  const info = v.value;
-  const m = {
-    name: `WLED (${info.chip}${info.product_name ? `, ${info.product_name}` : ''})`,
-    version: info.version,
-    new_install_prompt_erase: false,
-    new_install_improv_wait_time: 10,
-    builds: [
-      {
-        chipFamily: info.chip,
-        parts: [...info.parts]
-          .sort((a, b) => a.offset - b.offset)
-          .map((p) => ({ path: v2FileUrl(p.file, r.date, r.ident, r.private), offset: p.offset })),
-      },
-    ],
-  };
-  return URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/json' }));
 }
