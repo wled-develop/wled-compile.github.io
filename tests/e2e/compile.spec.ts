@@ -168,6 +168,8 @@ for (const lang of ['de', 'en'] as const)
     await page.locator('#row-opt-DATA_PINS-in').fill('6');
     await page.locator('#build-panel .btn-primary').click();
     await page.getByRole('dialog').locator('.btn-warning').click();
+    // the polling must have started before the clock jumps
+    await expect(page.getByTestId('build-state')).toHaveAttribute('data-state', 'running');
     await page.clock.fastForward('00:31');
     await expect(page.getByTestId('build-state')).toHaveAttribute('data-state', 'done');
     await expect(page.locator('.modal-backdrop')).toHaveCount(0); // axe must not see the fading dialog
