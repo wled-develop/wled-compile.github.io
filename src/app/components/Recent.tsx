@@ -2,12 +2,15 @@ import { useTranslation } from 'react-i18next';
 import type { Lang } from '../../core/types';
 import { resultUrl } from '../build';
 import { getStore, useStore } from '../store';
+import { usbSupport } from '../support';
+import { RecentInstall } from './RecentInstall';
 
 /** "Recently built" (CMP-22): only in this browser, written when a build starts */
 export function Recent() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language as Lang;
   const recent = useStore((s) => s.recent);
+  const support = typeof navigator === 'undefined' ? 'none' : usbSupport();
   const fmt = (ms: number) =>
     new Date(ms).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', {
       day: '2-digit',
@@ -27,7 +30,7 @@ export function Recent() {
       ) : (
         <ul className="list-unstyled small mb-0" data-testid="recent">
           {recent.map((r) => (
-            <li key={r.ident} className="d-flex justify-content-between gap-2 py-1 border-top">
+            <li key={r.ident} className="d-flex flex-wrap justify-content-between gap-2 py-1 border-top">
               <span>
                 <span aria-label={t(`app.recent.state.${r.state}`)} role="img">
                   {icon[r.state]}
@@ -62,9 +65,17 @@ export function Recent() {
                   {t('app.recent.log')}
                 </a>
               </span>
+              {r.state === 'done' && support !== 'none' && (
+                <span className="recent-install">
+                  <RecentInstall record={r} name={`${r.env}, ${fmt(r.startedAt)}`} />
+                </span>
+              )}
             </li>
           ))}
         </ul>
+      )}
+      {support !== 'ok' && recent.some((r) => r.state === 'done') && (
+        <div className="small text-body-secondary mt-1">{t(`app.browser.${support}`)}</div>
       )}
       {recent.length > 0 && (
         <button type="button" className="btn btn-link btn-sm p-0 mt-1" onClick={() => getStore().clearRecent()}>

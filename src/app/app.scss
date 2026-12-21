@@ -270,6 +270,13 @@
   overflow: auto;
   max-height: 22rem;
 }
+.recent-install {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
 .mode-banner {
   border-radius: 8px;
   padding: 0.45rem 0.7rem;
