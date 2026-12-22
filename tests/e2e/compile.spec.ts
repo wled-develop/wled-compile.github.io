@@ -114,12 +114,15 @@ test('failed build shows the main error line; recently built survives a reload (
   await open(page, { result: () => r.result }, '?lang=de&backend=legacy');
   await page.getByRole('button', { name: 'Firmware bauen' }).click();
   await expect(page.getByTestId('recent').locator('li')).toHaveCount(1);
+  const log = page.getByTestId('recent').getByRole('link', { name: 'Protokoll' });
+  await expect(log).toHaveCount(0); // not there before the build has ended
   await page.reload();
   await expect(page.getByTestId('build-state')).toHaveAttribute('data-state', 'running');
   r.result = 'failed';
   await page.clock.fastForward('00:31');
   await expect(page.getByTestId('build-state')).toHaveAttribute('data-state', 'failed');
   await expect(page.getByTestId('build-state')).toContainText('error: #error "Max segments"');
+  await expect(log).toBeVisible();
   await page.getByRole('button', { name: 'Liste löschen' }).click();
   await expect(page.getByText('Noch keine Builds in diesem Browser.')).toBeVisible();
 });
@@ -165,7 +168,9 @@ for (const lang of ['de', 'en'] as const)
     await page.clock.install();
     await open(page, { v2: () => 'done' }, `?lang=${lang}`);
     await page.locator('#preset').selectOption('abc-v57-16.0.1');
+    await expect(page.locator('#row-opt-DATA_PINS-in')).toHaveValue('32'); // the preset file has arrived
     await page.locator('#row-opt-DATA_PINS-in').fill('6');
+    await expect(page.getByTestId('warnings')).toBeVisible();
     await page.locator('#build-panel .btn-primary').click();
     await page.getByRole('dialog').locator('.btn-warning').click();
     // the polling must have started before the clock jumps
@@ -320,6 +325,12 @@ test('recently built: result already deleted (CMP-37)', async ({ page }) => {
   expect(await ports(page)).toBe(0);
 });
 
+test('recently built: no log link while there is no result after 30 minutes (CMP-22)', async ({ page }) => {
+  await openWithRecent(page, () => 'queued', true, { state: 'timeout' });
+  await expect(page.getByTestId('recent').getByRole('button', { name: 'Erneut prüfen' })).toBeVisible();
+  await expect(page.getByTestId('recent').getByRole('link')).toHaveCount(0);
+});
+
 test('recently built: no install without Web Serial, download stays (CMP-37)', async ({ page }) => {
   await openWithRecent(page, () => 'done', false);
   await expect(page.getByTestId('recent').getByRole('link', { name: 'wled.bin' })).toBeVisible();
@@ -370,7 +381,7 @@ test('erase option decides what the real ESP Web Tools dialog does, in both plac
   };
   const recent = page.locator('section[aria-labelledby=h-recent]');
   const fromList = recent.getByRole('button', { name: /^Firmware installieren/ });
-  const option = recent.getByRole('checkbox', { name: 'Flash vorher komplett löschen' });
+  const option = recent.getByRole('checkbox', { name: 'USB-Installation: Flash vorher komplett löschen' });
   await expect(option).toBeChecked();
   await expect(option).toHaveAccessibleDescription(/gehen verloren/);
   expect(await wouldErase(fromList)).toBe(true);

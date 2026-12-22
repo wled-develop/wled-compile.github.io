@@ -10,6 +10,7 @@
     },
     "erase": {
       "label": "Erase the whole flash first",
+      "labelRecent": "USB installation: erase the whole flash first",
       "on": "Settings, presets and Wi-Fi data on the board will be lost. Recommended for new installations and for a different base environment.",
       "off": "Settings, presets and Wi-Fi data are usually kept. Only for updates with the same base environment. Changed defaults such as pins often have no effect then, because the old settings stay active."
     },

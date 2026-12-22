@@ -31,7 +31,9 @@ export function Recent() {
         <div className="small text-body-secondary">{t('app.recent.none')}</div>
       ) : (
         <>
-          {support !== 'none' && recent.some((r) => r.state === 'done') && <EraseOption id="erase-recent" />}
+          {support !== 'none' && recent.some((r) => r.state === 'done') && (
+            <EraseOption id="erase-recent" label={t('app.erase.labelRecent')} />
+          )}
           <ul className="list-unstyled small mb-0" data-testid="recent">
             {recent.map((r) => (
               <li key={r.ident} className="d-flex flex-wrap justify-content-between gap-2 py-1 border-top">
@@ -61,13 +63,15 @@ export function Recent() {
                         onClick={() => void getStore().recheck(r.ident)}
                       >
                         {t('app.build.recheck')}
-                      </button>{' '}
-                      ·{' '}
+                      </button>
                     </>
                   )}
-                  <a href={resultUrl(r, 'log.txt')} target="_blank" rel="noopener">
-                    {t('app.recent.log')}
-                  </a>
+                  {/* the log is only there when the build has ended */}
+                  {(r.state === 'done' || r.state === 'failed') && (
+                    <a href={resultUrl(r, 'log.txt')} target="_blank" rel="noopener">
+                      {t('app.recent.log')}
+                    </a>
+                  )}
                 </span>
                 {r.state === 'done' && support !== 'none' && (
                   <span className="recent-install">
