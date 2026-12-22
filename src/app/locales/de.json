@@ -10,6 +10,7 @@
     },
     "erase": {
       "label": "Flash vorher komplett löschen",
+      "labelRecent": "USB-Installation: Flash vorher komplett löschen",
       "on": "Einstellungen, Presets und WLAN-Daten auf dem Board gehen verloren. Empfohlen für Neuinstallationen und bei einer anderen Basis-Umgebung.",
       "off": "Einstellungen, Presets und WLAN-Daten bleiben in der Regel erhalten. Nur für Updates mit derselben Basis-Umgebung. Geänderte Vorgaben wie Pins wirken dann oft nicht, weil die alten Einstellungen aktiv bleiben."
     },

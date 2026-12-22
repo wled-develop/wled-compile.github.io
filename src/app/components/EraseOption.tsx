@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { getStore, useStore } from '../store';
 
 /** "Erase the whole flash first" (CMP-38): one choice for the build panel and "Recently built" */
-export function EraseOption({ id }: { id: string }) {
+export function EraseOption({ id, label }: { id: string; label: string }) {
   const { t } = useTranslation();
   const erase = useStore((s) => s.erase);
   return (
@@ -16,7 +16,7 @@ export function EraseOption({ id }: { id: string }) {
         onChange={(e) => getStore().setErase(e.target.checked)}
       />
       <label className="form-check-label" htmlFor={id}>
-        {t('app.erase.label')}
+        {label}
       </label>
       <div className="text-body-secondary" id={`${id}-hint`}>
         {t(erase ? 'app.erase.on' : 'app.erase.off')}

@@ -177,7 +177,7 @@ function BuildState({ b, stale, onRebuild }: { b: BuildRecord; stale: boolean; o
           <div className="warnbox ok mb-2">✅ {stale ? t('app.build.doneAt', { time: at }) : t('app.build.done')}</div>
           {/* switching the option must not announce the buttons again */}
           <div aria-live="off">
-            {usbSupport() !== 'none' && <EraseOption id="erase-build" />}
+            {usbSupport() !== 'none' && <EraseOption id="erase-build" label={t('app.erase.label')} />}
             <div className={`d-grid gap-1${stale ? ' opacity-75' : ''}`}>
               <FlashButton
                 key={`${b.ident}-${erase}`}
@@ -211,8 +211,7 @@ function BuildState({ b, stale, onRebuild }: { b: BuildRecord; stale: boolean; o
           <p className="small mb-0">
             <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={() => void getStore().recheck(b.ident)}>
               {t('app.build.recheck')}
-            </button>{' '}
-            · {log}
+            </button>
           </p>
         </>
       )}
