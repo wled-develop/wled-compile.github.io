@@ -375,3 +375,28 @@
     z-index: 10;
   }
 }
+
+// the grey head card and the tinted changed rows are too dark for Bootstrap's red, also in light mode
+.envinfo .text-danger,
+.opt .warnline.text-danger {
+  color: var(--bs-danger-text-emphasis) !important;
+}
+
+// Readable contrast in dark mode (WCAG AA, TODO 107): the accent colour is light there, white text on it
+// is not readable; Bootstrap's red and green are too dark on the dark page.
+[data-bs-theme='dark'] {
+  .count:not(.warn),
+  .steps .now:not(.bg-danger) {
+    color: #0a1630;
+  }
+  .text-danger {
+    color: var(--bs-danger-text-emphasis) !important;
+  }
+  .btn-outline-success {
+    --bs-btn-color: var(--bs-success-text-emphasis);
+    --bs-btn-border-color: var(--bs-success-text-emphasis);
+    --bs-btn-disabled-color: var(--bs-success-text-emphasis);
+    --bs-btn-disabled-border-color: var(--bs-success-text-emphasis);
+    --bs-btn-focus-shadow-rgb: 117, 183, 152;
+  }
+}
