@@ -178,7 +178,7 @@ function BuildState({ b, stale, onRebuild }: { b: BuildRecord; stale: boolean; o
           {/* switching the option must not announce the buttons again */}
           <div aria-live="off">
             {usbSupport() !== 'none' && <EraseOption id="erase-build" label={t('app.erase.label')} />}
-            <div className={`d-grid gap-1${stale ? ' opacity-75' : ''}`}>
+            <div className="d-grid gap-1">
               <FlashButton
                 key={`${b.ident}-${erase}`}
                 erase={erase}

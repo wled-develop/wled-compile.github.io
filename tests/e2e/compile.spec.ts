@@ -398,3 +398,90 @@ test('erase option decides what the real ESP Web Tools dialog does, in both plac
   await panel.getByRole('checkbox', { name: 'Flash vorher komplett löschen' }).check();
   expect(await wouldErase(panel.getByRole('button', { name: 'Jetzt flashen (USB)' }))).toBe(true);
 });
+
+// states with counters, warnings and build results, in both themes: texts must stay readable (TODO 107)
+const STATES: Record<string, (page: Page) => Promise<void>> = {
+  'changes and warnings': async (page) => {
+    await open(page);
+    await page.locator('#row-opt-DATA_PINS-in').fill('6');
+    await expect(page.getByTestId('warnings')).toBeVisible();
+    await page.evaluate(() => document.querySelectorAll('main details').forEach((d) => d.setAttribute('open', '')));
+  },
+  'warning dialog': async (page) => {
+    await open(page);
+    await page.locator('#row-opt-DATA_PINS-in').fill('6');
+    await page.getByRole('button', { name: 'Firmware bauen' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+  },
+  'problems of the environment': async (page) => {
+    await mockNetwork(page);
+    await page.route('https://raw.githubusercontent.com/**/platformio.ini', async (route) => {
+      const ini = readFileSync('tests/fixtures/pio/wled-16.0.1/platformio.ini', 'utf8');
+      await route.fulfill({
+        status: 200,
+        headers: { 'access-control-allow-origin': '*' },
+        body: ini.replace(/(\[env:esp32dev\]\s+board = esp32dev\s+platform = )\S+/, '$1$${missing.platform}'),
+      });
+    });
+    await page.goto('/?lang=de');
+    await expect(page.locator('#env')).toBeEnabled();
+    await page.getByTestId('env-info').locator('summary').click();
+    await expect(page.locator('.envinfo .text-danger').first()).toBeVisible();
+  },
+  'build running': async (page) => {
+    await page.clock.install();
+    await open(page, { v2: () => 'compile' });
+    await page.getByRole('button', { name: 'Firmware bauen' }).click();
+    await expect(page.getByTestId('build-state')).toHaveAttribute('data-state', 'running');
+    await page.clock.fastForward('00:31');
+    await expect(page.locator('.steps .now')).toHaveText('Kompilieren');
+  },
+  'build failed': async (page) => {
+    await page.clock.install();
+    await open(page, { v2: () => 'failed' });
+    await page.getByRole('button', { name: 'Firmware bauen' }).click();
+    await expect(page.getByTestId('build-state')).toHaveAttribute('data-state', 'running');
+    await page.clock.fastForward('00:31');
+    await expect(page.getByTestId('build-state')).toHaveAttribute('data-state', 'failed');
+  },
+  'build outdated': async (page) => {
+    await page.clock.install();
+    await open(page, { v2: () => 'done' });
+    await page.getByRole('button', { name: 'Firmware bauen' }).click();
+    await expect(page.getByTestId('build-state')).toHaveAttribute('data-state', 'running');
+    await page.clock.fastForward('00:31');
+    await expect(page.getByTestId('build-state')).toHaveAttribute('data-state', 'done');
+    await page.locator('#row-opt-DATA_PINS-in').fill('16');
+    await expect(page.getByTestId('stale')).toBeVisible();
+    await expect(page.locator('esp-web-install-button .btn-outline-success')).toBeVisible();
+  },
+  'recently built': async (page) => {
+    await openWithRecent(page, () => 'done');
+    await expect(page.getByTestId('recent').getByRole('button').first()).toBeVisible();
+  },
+  'private mode': async (page) => {
+    await open(page, { ticket: 'OK' }, '?lang=de&login=k&startdate=2026-01-01&enddate=2026-12-31&pwd=x');
+    await expect(page.locator('.mode-banner.private')).toBeVisible();
+  },
+  'ticket expired': async (page) => {
+    await open(page, { ticket: 'EXPIRED' }, '?lang=de&login=k&startdate=2025-01-01&enddate=2025-12-31&pwd=x');
+    await expect(page.getByRole('alert').filter({ hasText: 'abgelaufen' })).toBeVisible();
+  },
+};
+for (const theme of ['light', 'dark'] as const) {
+  for (const [name, show] of Object.entries(STATES)) {
+    test(`readable ${theme}: ${name}`, async ({ page }, info) => {
+      await page.addInitScript((t) => localStorage.setItem('wled-theme', t), theme);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await show(page);
+      await expect(page.locator('html')).toHaveAttribute('data-bs-theme', theme);
+      // axe cannot judge text on a gradient: use its strongest tint for the whole row
+      await page.addStyleTag({ content: '.opt.changed { background: rgba(var(--bs-primary-rgb), 0.08) !important; }' });
+      await page.mouse.move(0, 0); // hover colours would hide a problem
+      await page.screenshot({ fullPage: true, path: info.outputPath('page.png') });
+      // only contrast: other rules depend on what the sticky search bar covers at the moment
+      const axe = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+      expect(axe.violations.flatMap((v) => v.nodes.map((n) => n.target.join(' ')))).toEqual([]);
+    });
+  }
+}
