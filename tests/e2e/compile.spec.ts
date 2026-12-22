@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
-import { mockNetwork, type MockOptions } from './mocks';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { LEGACY_MANIFEST, mockNetwork, type MockOptions } from './mocks';
 
 /** functions of the compile page against the mocked GitHub and legacy backend (K5) */
 
@@ -276,13 +276,20 @@ test('recently built: slow connection asks for a second click (CMP-37)', async (
 
 test('recently built: entry of the legacy backend uses its manifest file (CMP-37)', async ({ page }) => {
   await openWithRecent(page, () => 'done', true, { backend: 'legacy' });
-  await page.route('**/manifest_file.json', (r) => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
+  await page.route('**/manifest_file.json', (r) =>
+    r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: LEGACY_MANIFEST }),
+  );
   await page
     .getByTestId('recent')
     .getByRole('button', { name: /^Firmware installieren/ })
     .click();
   await expect.poll(() => ports(page)).toBe(1);
-  await expect(page.locator('[data-testid=recent] esp-web-install-button')).toHaveAttribute('manifest', /\/manifest_file\.json$/);
+  const url = await page.locator('[data-testid=recent] esp-web-install-button').getAttribute('manifest');
+  const m = await page.evaluate(async (u) => (await fetch(u!)).json() as Promise<object>, url);
+  expect(m).toMatchObject({
+    new_install_prompt_erase: false,
+    builds: [{ parts: [{ path: expect.stringMatching(/^https:.*\/20261204102030AbCdEfGhIj\/wled\.bin$/), offset: 65536 }] }],
+  });
 });
 
 test('recently built: private result comes from the server (CMP-37)', async ({ page }) => {
@@ -323,4 +330,60 @@ test('recently built: no install without Web Serial, download stays (CMP-37)', a
 test('public mode explains why the ticket costs money (CMP-32)', async ({ page }) => {
   await open(page);
   await expect(page.getByTestId('mode-public')).toContainText('Diese Kosten decken wir über den Ticketverkauf.');
+});
+
+// a silent fake port: ESP Web Tools finds no Improv and shows its plain dashboard; nothing is flashed
+test('erase option decides what the real ESP Web Tools dialog does, in both places (CMP-38)', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'on Android ESP Web Tools uses WebUSB instead of the faked serial port');
+  test.setTimeout(60_000);
+  await openWithRecent(page, () => 'done');
+  await page.evaluate(() => {
+    const port = Object.assign(new EventTarget(), {
+      readable: null as ReadableStream | null,
+      writable: null as WritableStream | null,
+      getInfo: () => ({}),
+      setSignals: async () => {},
+      getSignals: async () => ({}),
+      async open() {
+        this.readable = new ReadableStream();
+        this.writable = new WritableStream();
+      },
+      async close() {
+        this.readable = this.writable = null;
+      },
+    });
+    Object.defineProperty(navigator, 'serial', {
+      value: Object.assign(new EventTarget(), { requestPort: async () => port, getPorts: async () => [] }),
+    });
+  });
+  const dialog = page.locator('ewt-install-dialog');
+  /** opens the dialog, goes to the confirmation and returns whether it would erase */
+  const wouldErase = async (button: Locator) => {
+    await button.click();
+    await dialog.getByText(/^Install WLED/).click({ timeout: 20_000 });
+    await expect(dialog.getByText(/Do you want to install/)).toBeVisible();
+    await expect(dialog.getByText(/erase the device/)).toHaveCount(0);
+    const erase = await dialog.evaluate((d) => (d as unknown as { _installErase: boolean })._installErase);
+    await expect(dialog.getByText('All data on the device will be erased.')).toHaveCount(erase ? 1 : 0);
+    await dialog.evaluate((d) => d.remove());
+    return erase;
+  };
+  const recent = page.locator('section[aria-labelledby=h-recent]');
+  const fromList = recent.getByRole('button', { name: /^Firmware installieren/ });
+  const option = recent.getByRole('checkbox', { name: 'Flash vorher komplett löschen' });
+  await expect(option).toBeChecked();
+  await expect(option).toHaveAccessibleDescription(/gehen verloren/);
+  expect(await wouldErase(fromList)).toBe(true);
+  await option.uncheck();
+  await expect(option).toHaveAccessibleDescription(/bleiben in der Regel erhalten/);
+  expect(await wouldErase(fromList)).toBe(false);
+
+  // the build panel shares the choice; its manifest is loaded in advance and must follow a change
+  await page.locator('#build-panel .btn-primary').click();
+  const panel = page.locator('#build-panel');
+  await panel.getByRole('button', { name: 'Jetzt flashen (USB)' }).waitFor({ timeout: 40_000 });
+  await expect(panel.getByRole('checkbox', { name: 'Flash vorher komplett löschen' })).not.toBeChecked();
+  expect(await wouldErase(panel.getByRole('button', { name: 'Jetzt flashen (USB)' }))).toBe(false);
+  await panel.getByRole('checkbox', { name: 'Flash vorher komplett löschen' }).check();
+  expect(await wouldErase(panel.getByRole('button', { name: 'Jetzt flashen (USB)' }))).toBe(true);
 });
