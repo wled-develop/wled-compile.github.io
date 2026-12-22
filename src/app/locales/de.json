@@ -8,6 +8,11 @@
       "none": "Flashen über USB ist in diesem Browser nicht möglich (Chrome oder Edge am Computer nötig). Herunterladen geht auch hier.",
       "firefox": "Firefox wird für das Flashen über USB nicht empfohlen; zuverlässig klappt es in Chrome oder Edge."
     },
+    "erase": {
+      "label": "Flash vorher komplett löschen",
+      "on": "Einstellungen, Presets und WLAN-Daten auf dem Board gehen verloren. Empfohlen für Neuinstallationen und bei einer anderen Basis-Umgebung.",
+      "off": "Einstellungen, Presets und WLAN-Daten bleiben in der Regel erhalten. Nur für Updates mit derselben Basis-Umgebung. Geänderte Vorgaben wie Pins wirken dann oft nicht, weil die alten Einstellungen aktiv bleiben."
+    },
     "mode": {
       "public": "Öffentlicher Modus (kostenlos)",
       "publicText": "Einstellungen und Protokoll jedes Builds sind öffentlich einsehbar – bitte keine privaten Daten wie WLAN-Passwörter eintragen.",

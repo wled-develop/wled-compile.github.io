@@ -6,9 +6,11 @@ import { resultUrl, type BuildRecord } from '../build';
 import { sourceById } from '../data';
 import { isStale, useCurrentKey, useDerived } from '../derived';
 import { manifestUrl } from '../manifest';
+import { skipEraseQuestion } from '../eraseQuestion';
 import { getStore, useStore } from '../store';
 import { usbSupport } from '../support';
 import { findingText, tx } from '../texts';
+import { EraseOption } from './EraseOption';
 
 const time = (ms: number, lang: Lang) =>
   new Date(ms).toLocaleTimeString(lang === 'de' ? 'de-DE' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -111,6 +113,7 @@ function BuildState({ b, stale, onRebuild }: { b: BuildRecord; stale: boolean; o
   const { t, i18n } = useTranslation();
   const lang = i18n.language as Lang;
   const at = time(b.startedAt, lang);
+  const erase = useStore((s) => s.erase);
   // v2: the phases of the workflow (CMP-03); legacy: only accepted → running → done
   const list: readonly string[] = b.backend === 'v2' ? PHASES : STEPS;
   const step =
@@ -172,17 +175,22 @@ function BuildState({ b, stale, onRebuild }: { b: BuildRecord; stale: boolean; o
         <>
           {staleBox}
           <div className="warnbox ok mb-2">✅ {stale ? t('app.build.doneAt', { time: at }) : t('app.build.done')}</div>
-          <div className={`d-grid gap-1${stale ? ' opacity-75' : ''}`}>
-            <FlashButton
-              manifest={b.backend === 'v2' ? undefined : resultUrl(b, 'manifest_file.json')}
-              record={b}
-              label={stale ? t('app.build.flashOld', { time: at }) : t('app.build.flash')}
-              stale={stale}
-            />
-            <a className="btn btn-outline-secondary btn-sm" href={resultUrl(b, 'wled.bin')} download>
-              {stale ? t('app.build.downloadOld', { time: at }) : t('app.build.download')}
-            </a>
-            <span className="small">{log}</span>
+          {/* switching the option must not announce the buttons again */}
+          <div aria-live="off">
+            {usbSupport() !== 'none' && <EraseOption id="erase-build" />}
+            <div className={`d-grid gap-1${stale ? ' opacity-75' : ''}`}>
+              <FlashButton
+                key={`${b.ident}-${erase}`}
+                erase={erase}
+                record={b}
+                label={stale ? t('app.build.flashOld', { time: at }) : t('app.build.flash')}
+                stale={stale}
+              />
+              <a className="btn btn-outline-secondary btn-sm" href={resultUrl(b, 'wled.bin')} download>
+                {stale ? t('app.build.downloadOld', { time: at }) : t('app.build.download')}
+              </a>
+              <span className="small">{log}</span>
+            </div>
           </div>
           <p className="note mt-2 mb-0">{t('app.build.flashNote')}</p>
         </>
@@ -214,38 +222,41 @@ function BuildState({ b, stale, onRebuild }: { b: BuildRecord; stale: boolean; o
 
 /** <esp-web-install-button>, loaded on demand (as in Install) */
 function FlashButton({
-  manifest: given,
   record,
+  erase,
   label,
   stale,
 }: {
-  manifest: string | undefined;
+  /** part of the manifest: render with a key that changes with it */
+  erase: boolean;
   record: BuildRecord;
   label: string;
   stale: boolean;
 }) {
   const { t } = useTranslation();
   const [ready, setReady] = useState(false);
-  const [built, setBuilt] = useState<string | null>(null);
+  const [manifest, setManifest] = useState<string | null>(null);
   const [bad, setBad] = useState(false);
   const support = typeof navigator === 'undefined' ? 'none' : usbSupport();
   useEffect(() => {
     if (support === 'none') return;
     let alive = true;
+    skipEraseQuestion();
     void import('esp-web-tools/dist/install-button.js').then(() => alive && setReady(true));
     return () => {
       alive = false;
     };
   }, [support]);
-  // v2: manifest from build-info.json, made in the browser as in the installer (CMP-07, INS-78)
+  // manifest from the result files, made in the browser as in the installer (CMP-07, INS-78)
   useEffect(() => {
-    if (given !== undefined || support === 'none') return;
+    if (support === 'none') return;
     let alive = true;
     let url: string | null = null;
-    void manifestUrl(record).then(
+    void manifestUrl(record, erase).then(
       (u) => {
         url = u;
-        if (alive) setBuilt(u);
+        if (alive) setManifest(u);
+        else URL.revokeObjectURL(u);
       },
       () => alive && setBad(true),
     );
@@ -253,8 +264,7 @@ function FlashButton({
       alive = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [given, record, support]);
-  const manifest = given ?? built;
+  }, [record, erase, support]);
   if (bad) return <div className="warnbox danger small">{t('app.build.packageBad')}</div>;
   const cls = `btn ${stale ? 'btn-outline-success' : 'btn-success'} w-100`;
   if (support === 'none')

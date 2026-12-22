@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BuildRecord } from '../build';
+import { skipEraseQuestion } from '../eraseQuestion';
 import { manifestUrl, ResultGoneError } from '../manifest';
 
 /** browsers accept the port dialog for about 5 s after a click */
@@ -8,16 +9,15 @@ const AUTO_OPEN_MS = 4000;
 /** only the entry clicked last may open the dialog by itself */
 let lastClicked: HTMLButtonElement | null = null;
 
-const release = (url: string) => {
-  if (url.startsWith('blob:')) URL.revokeObjectURL(url);
-};
+const release = (url: string) => URL.revokeObjectURL(url);
 
 /**
  * "Install" for one entry of "Recently built" (CMP-37). Nothing is loaded before the first click; that click
  * fetches the package description and then opens the port dialog of ESP Web Tools. The browser only allows
  * that for a few seconds after a click, so on a slow connection the button asks for a second one.
+ * `erase` is part of the loaded manifest: render with a key that changes with it.
  */
-export function RecentInstall({ record, name }: { record: BuildRecord; name: string }) {
+export function RecentInstall({ record, name, erase }: { record: BuildRecord; name: string; erase: boolean }) {
   const { t } = useTranslation();
   const button = useRef<HTMLButtonElement>(null);
   const [manifest, setManifest] = useState<string | null>(null);
@@ -43,8 +43,9 @@ export function RecentInstall({ record, name }: { record: BuildRecord; name: str
 
   const load = async () => {
     try {
+      skipEraseQuestion();
       await import('esp-web-tools/dist/install-button.js');
-      const url = await manifestUrl(record);
+      const url = await manifestUrl(record, erase);
       if (alive.current) setManifest(url);
       else release(url);
     } catch (e) {
