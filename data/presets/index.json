@@ -1,5 +1,5 @@
 {
-  "comment": "ABC! presets offered on the page, in this order (same choice as the legacy page). Maintained by hand (CMP-16); those for 16.0.1 and main converted once from tests/fixtures/legacy/predefined/ with the legacy loader, those for 16.1.0 have the settings of 16.0.1.",
+  "comment": "ABC! presets offered on the page, in this order (same choice as the legacy page). Maintained by hand (CMP-16); those for 16.0.1 and main converted once from tests/fixtures/legacy/predefined/ with the legacy loader, those for 16.1.0 have the settings of 16.0.1, V57 also MCLK on GPIO0 (needed for Line-In, owner 2026-12-25).",
   "presets": [
     {
       "id": "abc-v43-16.1.0",

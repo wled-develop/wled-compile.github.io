@@ -209,7 +209,7 @@ describe('presets (CMP-16)', () => {
       expect(generateEnv(cfg, datasets[legacy.dataset]).text).toBe(generateEnv(legacy.config, datasets[legacy.dataset]).text);
     }
   });
-  it('16.1.0: same settings and same generated environment as 16.0.1, nothing unknown to the version', () => {
+  it('16.1.0: settings and generated environment of 16.0.1, V57 also with MCLK on GPIO0 for Line-In; nothing unknown to the version', () => {
     const load = (id: string) => JSON.parse(readFileSync(`data/presets/${id}.json`, 'utf8')) as Config;
     const ids = presetIndex.presets.map((p) => p.id).filter((id) => id.endsWith('-16.1.0'));
     expect(ids).toEqual(['abc-v43-16.1.0', 'abc-v57-16.1.0', 'abc-v73-16.1.0']);
@@ -217,6 +217,13 @@ describe('presets (CMP-16)', () => {
       const cfg = load(id);
       const old = load(id.replace('16.1.0', '16.0.1'));
       expect(configSchema.safeParse(cfg).success, id).toBe(true);
+      if (id.startsWith('abc-v57')) {
+        // the microphone stays the default (SR_DMTYPE 1); GPIO0 is only prepared for Line-In
+        const env = generateEnv(cfg, datasets['16.1']).text;
+        expect(env).toContain('-D MCLK_PIN=0');
+        expect(env).toContain('-D SR_DMTYPE=1');
+        old.usermods.audioreactive!.values.MCLK_PIN = '0';
+      }
       expect(cfg, id).toEqual({ ...old, ref: { type: 'release', name: 'v16.1.0' } });
       const now = generateEnv(cfg, datasets['16.1']);
       const before = generateEnv(old, datasets['16']);

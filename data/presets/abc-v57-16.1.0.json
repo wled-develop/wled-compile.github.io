@@ -29,7 +29,8 @@
         "UM_AUDIOREACTIVE_DYNAMICS_LIMITER_OFF": true,
         "I2S_SDPIN": "35",
         "I2S_WSPIN": "15",
-        "I2S_CKPIN": "14"
+        "I2S_CKPIN": "14",
+        "MCLK_PIN": "0"
       }
     }
   },
