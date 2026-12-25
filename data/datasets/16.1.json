@@ -1313,8 +1313,8 @@
         "en": "Other websites cannot change presets"
       },
       "help": {
-        "de": "Einstellungen, Updates und Datei-Uploads schützt WLED ab 16.1 immer. Dieser Schalter schützt auch Presets. Skripte, die Presets per HTTP-API (GET) speichern, brauchen dann einen Origin- oder Referer-Header.",
-        "en": "From 16.1 WLED always protects settings, updates and file uploads. This switch also protects presets. Scripts that save presets over the HTTP API (GET) then need an Origin or Referer header."
+        "de": "Einstellungen, Updates und Datei-Uploads schützt WLED ab 16.1 immer. Dieser Schalter schützt auch Presets. Skripte, die Presets per HTTP-API (GET) speichern, brauchen dann einen Origin- oder Referer-Header mit der Adresse des Geräts.",
+        "en": "From 16.1 WLED always protects settings, updates and file uploads. This switch also protects presets. Scripts that save presets over the HTTP API (GET) then need an Origin or Referer header with the address of the device."
       }
     },
     {

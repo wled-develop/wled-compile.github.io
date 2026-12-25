@@ -221,6 +221,7 @@ describe('presets (CMP-16)', () => {
       const now = generateEnv(cfg, datasets['16.1']);
       const before = generateEnv(old, datasets['16']);
       expect(now, id).toEqual(before);
+      expect(now.skipped, id).toEqual([]);
     }
   });
 });

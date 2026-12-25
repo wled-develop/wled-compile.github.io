@@ -82,6 +82,9 @@ test('WLED 16.1.0: recommended, 16.0.1 stays on top, presets V43/V57/V73, new Et
   }
   await page.getByLabel('Optionen und Usermods durchsuchen').fill('WLED_ETH_DEFAULT');
   await expect(page.locator('#row-opt-WLED_ETH_DEFAULT')).toContainText('DOMRAEM');
+  // only in the dataset of 16.1
+  await page.getByLabel('Optionen und Usermods durchsuchen').fill('PRESET_CSRF');
+  await expect(page.locator('#row-opt-WLED_ENABLE_PRESET_CSRF_BLOCK')).toBeVisible();
 });
 
 test('search finds by define name and opens the area (CMP-10)', async ({ page }) => {
